@@ -104,6 +104,9 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
         ),
         backgroundColor: _color,
         foregroundColor: Colors.white,
+        // The theme's title style is dark; this bar is coloured.
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle
+            ?.copyWith(color: Colors.white),
       ),
       body: Column(
         children: [

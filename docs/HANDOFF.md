@@ -98,6 +98,7 @@ Asked for: the owner's younger brother gets 1 lakh a month for the house and wan
   - Each month starts at the budget again; nothing carries over (owner's decision).
 - Applied to dev and checked through the API and by tapping through the web build against dev. Applied to prod on 2 December (version row 20261201000100), then the 1.4.0 APK (build 9) was built and put in the upload folder.
 - 1.4.1 (build 10): on Add kharcha and Add entry the number pad hides while the phone keyboard is up, so the item or note box stays visible. Reported from a phone on 2 December. App only, no database change. - 1.4.2 (build 11): English screens say Monthly expense book, Add expense, Money received, Home (budget), Expense report; Urdu keeps its own words.
+- 1.4.3 (build 12): white titles on the red and green Add expense and Add entry bars (the theme's title colour was overriding them). Walked through on the emulator with a preview build: keyboard and pad, add for Home and for a person, month screen, PDF share.
 
 ### Delete a group (25 November, version 1.3.1, build 7)
 Reported: Leave this group said "Something went wrong". Cause: the only owner cannot leave (trigger `protect_last_owner`), and the app hid the reason.

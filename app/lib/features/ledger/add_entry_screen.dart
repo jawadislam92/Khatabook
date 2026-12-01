@@ -71,6 +71,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         title: Text(title),
         backgroundColor: _color(context),
         foregroundColor: Colors.white,
+        // The theme's title style is dark; this bar is coloured.
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle
+            ?.copyWith(color: Colors.white),
         leading: _partyId != null && widget.partyId == null
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),

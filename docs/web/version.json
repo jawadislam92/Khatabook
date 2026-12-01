@@ -1,6 +1,6 @@
 {
-  "build": 11,
-  "version": "1.4.2",
+  "build": 12,
+  "version": "1.4.3",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
   "notes": "New: monthly expense book in your family group. Set a monthly budget, write each expense, see what is left, and share the month as a PDF or a message. The number pad now steps aside while you type."
 }
