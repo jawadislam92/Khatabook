@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../groups/groups_models.dart';
 import '../groups/groups_repository.dart';
 import '../groups/role_labels.dart';
+import '../kharcha/budget_card.dart';
 import '../spaces/spaces_repository.dart';
 import 'ledger_models.dart';
 import 'ledger_repository.dart';
@@ -65,6 +66,16 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
 
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // The kharcha book is for family groups only, never the business home.
+    final family =
+        !widget.embedded &&
+        space != null &&
+        space.kind == SpaceKind.group &&
+        !space.businessEnabled;
+    final manager =
+        space != null &&
+        (space.myRole == MemberRole.owner ||
+            space.myRole == MemberRole.manager);
     final hue = space?.businessEnabled == true
         ? Tokens.businessHue
         : Tokens.familyHue;
@@ -90,11 +101,22 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'csv') shareCsv(context, ref, widget.spaceId, spaceName);
+              if (v == 'kharcha') {
+                context.push('/space/${widget.spaceId}/kharcha/settings');
+              }
               if (v == 'contacts') {
                 context.push('/space/${widget.spaceId}/import-contacts');
               }
             },
             itemBuilder: (_) => [
+              if (family && manager)
+                PopupMenuItem(
+                  value: 'kharcha',
+                  child: ListTile(
+                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    title: Text(l.kharchaBook),
+                  ),
+                ),
               PopupMenuItem(
                 value: 'contacts',
                 child: ListTile(
@@ -138,6 +160,11 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
           ),
           children: [
             // Zero totals after a failed request would read as "nothing due".
+            if (family)
+              BudgetCard(
+                spaceId: widget.spaceId,
+                canAdd: space.myRole != MemberRole.viewer,
+              ),
             if (totalsLoad.failed || remindersLoad.failed)
               LoadError(onRetry: retry),
             if (!totalsLoad.failed)

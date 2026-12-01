@@ -87,6 +87,17 @@ Branch: everything is on `claude/khatabook-field-service-plan-7dg24c`. There is 
 - **Local test login (web on this PC only).** `app/tool_build_local_web.sh` builds the web app with `DEV_AUTO_EMAIL`/`DEV_AUTO_PASSWORD` from `app/.env.qa`; it then signs in as the QA user by itself and skips the welcome and PIN screens. The rule (`devAutoSignInAllowed` in `app_config.dart`) only allows it on the web at localhost or 127.0.0.1; phones and normal builds ignore it (`test/dev_auto_sign_in_test.dart`). Never upload that build: it carries the QA password. Serve it with the `duebook-web` entry in `.claude/launch.json` (python http.server on 8099).
 - Node for the tools: `C:/laragon/bin/nodejs/node-v22`, with `NODE_PATH=/c/src/pwtools/node_modules`.
 
+### Monthly kharcha book (1 December, version 1.4.0, build 9)
+Asked for: the owner's younger brother gets 1 lakh a month for the house and wants each purchase, the budget left, money in, a separate record of what he bought for Bhaijaan or Awais, and a month report to share in the group. Only family groups change; business groups do not get it.
+- Migration `20261201000100_kharcha.sql`, test `15_kharcha_test.sql`.
+  - `budgets(space_id, month, amount_paisa)`: one row per month in which it was set; a month without a row uses the latest earlier one. Null amount means off. Written only by `set_budget` (owner or manager); read with `budget_for`.
+  - `kharcha`: house spending (`direction` out) and money in (`in`), with item, type (built in code or own text), soft delete (`voided_at`). Members add, the creator or a manager edits or deletes, nobody erases. A business group is refused by the trigger and by `set_budget`.
+- App: `lib/features/kharcha/`. The card sits on the family group home (`space_home_screen.dart`, hidden in business and the embedded ledger). The menu item "Monthly kharcha book" opens the budget settings for owners and managers.
+  - Add kharcha / Paisa aaya with "For whom": Ghar goes in the book; a person becomes an ordinary "I gave" / "I got" entry on that person, so it shows in what they owe and never touches the budget.
+  - Month screen: list, totals, spending by type, things bought for each person and what they owe now. Share as PDF or as a message.
+  - Each month starts at the budget again; nothing carries over (owner's decision).
+- Applied to dev and checked through the API and by tapping through the web build against dev. Applied to prod on 2 December (version row 20261201000100), then the 1.4.0 APK (build 9) was built and put in the upload folder.
+
 ### Delete a group (25 November, version 1.3.1, build 7)
 Reported: Leave this group said "Something went wrong". Cause: the only owner cannot leave (trigger `protect_last_owner`), and the app hid the reason.
 - Migration `20261126000100_delete_space.sql`, test `14_delete_space_test.sql`: `delete_space` (owner only) sets `spaces.deleted_at`, cancels waiting alerts, removes inbox rows and open invites. `is_member`, `member_role_in` and `is_job_assignee` ignore deleted spaces, so everything in it is hidden for everyone. Rows are kept; to restore: `update public.spaces set deleted_at = null where id = ...`.

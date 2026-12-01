@@ -1,6 +1,6 @@
 {
-  "build": 8,
-  "version": "1.3.2",
+  "build": 9,
+  "version": "1.4.0",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
-  "notes": "Job alerts now reach your phone, please allow notifications when asked. The owner can choose how many alerts a job gives, and can delete a whole group."
+  "notes": "New: monthly kharcha book in your family group. Set a monthly budget, write each expense, see what is left, and share the month as a PDF or a message."
 }

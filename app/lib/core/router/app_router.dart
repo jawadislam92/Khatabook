@@ -19,6 +19,10 @@ import '../../features/jobs/business_home_screen.dart';
 import '../../features/jobs/job_detail_screen.dart';
 import '../../features/jobs/new_job_screen.dart';
 import '../../features/jobs/notifications_screen.dart';
+import '../../features/kharcha/add_kharcha_screen.dart';
+import '../../features/kharcha/budget_settings_screen.dart';
+import '../../features/kharcha/kharcha_models.dart';
+import '../../features/kharcha/month_screen.dart';
 import '../../features/ledger/add_entry_screen.dart';
 import '../../features/ledger/entry_detail_screen.dart';
 import '../../features/ledger/ledger_models.dart';
@@ -147,6 +151,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                   : EntryDirection.gave,
               partyId: st.uri.queryParameters['party'],
             ),
+          ),
+          GoRoute(
+            path: 'kharcha',
+            builder: (_, st) => KharchaMonthScreen(
+              spaceId: st.pathParameters['sid']!,
+              month: parseMonthKey(st.uri.queryParameters['m']),
+            ),
+            routes: [
+              GoRoute(
+                path: 'add',
+                builder: (_, st) => AddKharchaScreen(
+                  spaceId: st.pathParameters['sid']!,
+                  isIn: st.uri.queryParameters['dir'] == 'in',
+                  existing: st.extra is Kharcha ? st.extra! as Kharcha : null,
+                ),
+              ),
+              GoRoute(
+                path: 'settings',
+                builder: (_, st) =>
+                    BudgetSettingsScreen(spaceId: st.pathParameters['sid']!),
+              ),
+            ],
           ),
           GoRoute(
             path: 'party/:pid',
