@@ -311,6 +311,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                 const SizedBox(height: Tokens.s3),
                 TextField(
                   controller: _note,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     labelText: l.noteOptional,
@@ -322,46 +324,48 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             ),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.s4,
-            Tokens.s2,
-            Tokens.s4,
-            Tokens.s4,
-          ),
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            border: Border(top: BorderSide(color: scheme.outline)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                NumberPad(
-                  onDigit: (d) {
-                    if (_digits.length >= 9) return;
-                    if (_digits.isEmpty && d == '0') return;
-                    setState(() => _digits += d);
-                  },
-                  onBackspace: () => setState(
-                    () => _digits = _digits.isEmpty
-                        ? ''
-                        : _digits.substring(0, _digits.length - 1),
+        // The number pad steps aside while the phone keyboard is up.
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          Container(
+            padding: const EdgeInsets.fromLTRB(
+              Tokens.s4,
+              Tokens.s2,
+              Tokens.s4,
+              Tokens.s4,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              border: Border(top: BorderSide(color: scheme.outline)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  NumberPad(
+                    onDigit: (d) {
+                      if (_digits.length >= 9) return;
+                      if (_digits.isEmpty && d == '0') return;
+                      setState(() => _digits += d);
+                    },
+                    onBackspace: () => setState(
+                      () => _digits = _digits.isEmpty
+                          ? ''
+                          : _digits.substring(0, _digits.length - 1),
+                    ),
                   ),
-                ),
-                const SizedBox(height: Tokens.s3),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: color),
-                  onPressed: _paisa > 0 && !_saving
-                      ? () => _confirm(name)
-                      : null,
-                  child: Text(l.save),
-                ),
-              ],
+                  const SizedBox(height: Tokens.s3),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: color),
+                    onPressed: _paisa > 0 && !_saving
+                        ? () => _confirm(name)
+                        : null,
+                    child: Text(l.save),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

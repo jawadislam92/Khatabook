@@ -93,6 +93,9 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
     ];
     final person = people.where((p) => p.id == _partyId).firstOrNull;
     final forHouse = _partyId == null;
+    // While the phone keyboard is up, the number pad steps aside so the item
+    // field stays in view. It comes back when the keyboard closes.
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -112,6 +115,8 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                   key: const Key('kharcha-item'),
                   controller: _item,
                   maxLength: 120,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) {
                     if (_showItemError) setState(() => _showItemError = false);
@@ -205,70 +210,71 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(
-              Tokens.s4,
-              Tokens.s2,
-              Tokens.s4,
-              Tokens.s4,
-            ),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              border: Border(top: BorderSide(color: scheme.outline)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _digits.isEmpty
-                        ? 'Rs 0'
-                        : 'Rs ${Money.groupDigits(int.parse(_digits))}',
-                    style: TextStyle(
-                      fontSize: simple ? 40 : 36,
-                      fontWeight: FontWeight.w800,
-                      color: _color,
-                      fontFamily: 'Roboto',
+          if (!keyboardUp)
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.s4,
+                Tokens.s2,
+                Tokens.s4,
+                Tokens.s4,
+              ),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                border: Border(top: BorderSide(color: scheme.outline)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _digits.isEmpty
+                          ? 'Rs 0'
+                          : 'Rs ${Money.groupDigits(int.parse(_digits))}',
+                      style: TextStyle(
+                        fontSize: simple ? 40 : 36,
+                        fontWeight: FontWeight.w800,
+                        color: _color,
+                        fontFamily: 'Roboto',
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 24,
-                    child: _digits.isEmpty
-                        ? null
-                        : Text(
-                            NumberWords.rupees(int.parse(_digits), lang),
-                            style: text.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                    SizedBox(
+                      height: 24,
+                      child: _digits.isEmpty
+                          ? null
+                          : Text(
+                              NumberWords.rupees(int.parse(_digits), lang),
+                              style: text.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                  ),
-                  NumberPad(
-                    onDigit: (d) {
-                      if (_digits.length >= 9) return;
-                      if (_digits.isEmpty && d == '0') return;
-                      setState(() => _digits += d);
-                    },
-                    onBackspace: () => setState(
-                      () => _digits = _digits.isEmpty
-                          ? ''
-                          : _digits.substring(0, _digits.length - 1),
                     ),
-                  ),
-                  const SizedBox(height: Tokens.s3),
-                  FilledButton(
-                    key: const Key('kharcha-save'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _color,
-                      minimumSize: const Size.fromHeight(52),
+                    NumberPad(
+                      onDigit: (d) {
+                        if (_digits.length >= 9) return;
+                        if (_digits.isEmpty && d == '0') return;
+                        setState(() => _digits += d);
+                      },
+                      onBackspace: () => setState(
+                        () => _digits = _digits.isEmpty
+                            ? ''
+                            : _digits.substring(0, _digits.length - 1),
+                      ),
                     ),
-                    onPressed: _paisa > 0 && !_saving ? _save : null,
-                    child: Text(l.save),
-                  ),
-                ],
+                    const SizedBox(height: Tokens.s3),
+                    FilledButton(
+                      key: const Key('kharcha-save'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _color,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      onPressed: _paisa > 0 && !_saving ? _save : null,
+                      child: Text(l.save),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

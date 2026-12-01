@@ -1,6 +1,6 @@
 {
-  "build": 9,
-  "version": "1.4.0",
+  "build": 10,
+  "version": "1.4.1",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
-  "notes": "New: monthly kharcha book in your family group. Set a monthly budget, write each expense, see what is left, and share the month as a PDF or a message."
+  "notes": "Fixed: when you type what you bought, the number pad now steps aside so you can see the box. Includes the monthly kharcha book in your family group."
 }

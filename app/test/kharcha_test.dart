@@ -1,5 +1,6 @@
 // Monthly kharcha book in a family group: budget card, adding for the house
 // or for a person, money in, months, the summary and the report.
+import 'package:duebook/core/widgets/number_pad.dart';
 import 'package:duebook/features/kharcha/add_kharcha_screen.dart';
 import 'package:duebook/features/kharcha/budget_settings_screen.dart';
 import 'package:duebook/features/kharcha/kharcha_models.dart';
@@ -243,6 +244,23 @@ void main() {
     final shirt = entries.firstWhere((e) => e.note == 'Shirt');
     expect(shirt.direction, EntryDirection.gave);
     expect(shirt.amountPaisa, 50000);
+  });
+
+  testWidgets('the number pad steps aside while the keyboard is up', (
+    tester,
+  ) async {
+    await _home(tester);
+    await tester.tap(find.byKey(const Key('add-kharcha')));
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberPad), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberPad), findsNothing);
+    expect(find.byKey(const Key('kharcha-item')).hitTestable(), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberPad), findsOneWidget);
   });
 
   testWidgets('an item is needed', (tester) async {
