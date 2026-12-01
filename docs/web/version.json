@@ -1,6 +1,6 @@
 {
-  "build": 10,
-  "version": "1.4.1",
+  "build": 11,
+  "version": "1.4.2",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
-  "notes": "Fixed: when you type what you bought, the number pad now steps aside so you can see the box. Includes the monthly kharcha book in your family group."
+  "notes": "New: monthly expense book in your family group. Set a monthly budget, write each expense, see what is left, and share the month as a PDF or a message. The number pad now steps aside while you type."
 }

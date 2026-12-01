@@ -405,7 +405,7 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
         );
         await Printing.sharePdf(
           bytes: bytes,
-          filename: 'kharcha-${monthKey(_month)}.pdf',
+          filename: 'expenses-${monthKey(_month)}.pdf',
         );
       } else {
         await SharePlus.instance.share(

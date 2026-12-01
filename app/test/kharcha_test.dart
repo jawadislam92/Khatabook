@@ -306,7 +306,7 @@ void main() {
     await _home(tester, space: 'p');
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly kharcha book'));
+    await tester.tap(find.text('Monthly expense book'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Each month starts again'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('budget-amount')), '80000');
