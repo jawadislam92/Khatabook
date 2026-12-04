@@ -58,6 +58,17 @@ class PushService {
       unawaited(check());
     });
     FirebaseMessaging.onMessage.listen(_showInApp);
+    // A tap on an alert shown while the app was open comes back this way.
+    _native.setMethodCallHandler((call) async {
+      final link = call.arguments;
+      if (call.method == 'open' && link is String) _openLink(link);
+    });
+    try {
+      final link = await _native.invokeMethod<String>('takeLink');
+      if (link != null) _openLink(link);
+    } catch (e) {
+      debugPrint('alert link: $e');
+    }
     // A tap on a notification opens the job it is about.
     FirebaseMessaging.onMessageOpenedApp.listen(_open);
     final initial = await fm.getInitialMessage();
@@ -143,19 +154,37 @@ class PushService {
     }
   }
 
-  /// Android shows nothing by itself while the app is open.
-  void _showInApp(RemoteMessage m) {
+  /// Android shows nothing by itself while the app is open, so the alert is
+  /// put in the phone's notification area, the same as when the app is
+  /// closed. It stays there until tapped or swiped away, and the bell in the
+  /// app lists it too. Only if that fails does a short message show inside
+  /// the app, and it goes away by itself.
+  Future<void> _showInApp(RemoteMessage m) async {
     _ref.invalidate(notificationsProvider);
     final n = m.notification;
+    if (n == null) return;
+    final link = m.data['link'];
+    try {
+      await _native.invokeMethod<void>('show', {
+        'title': n.title ?? '',
+        'body': n.body ?? '',
+        'link': link is String ? link : null,
+      });
+      return;
+    } catch (e) {
+      debugPrint('could not show alert: $e');
+    }
     final messenger = appMessengerKey.currentState;
-    if (n == null || messenger == null) return;
+    if (messenger == null || !messenger.mounted) return;
     unawaited(HapticFeedback.vibrate());
-    unawaited(SystemSound.play(SystemSoundType.alert));
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          duration: const Duration(seconds: 8),
+          duration: const Duration(seconds: 6),
+          // With a button Flutter keeps it on screen until closed; not here.
+          persist: false,
+          showCloseIcon: true,
           content: Text('${n.title ?? ''}\n${n.body ?? ''}'),
           action: SnackBarAction(
             label: AppLocalizations.of(messenger.context).openAlert,
@@ -167,9 +196,11 @@ class PushService {
 
   void _open(RemoteMessage m) {
     final link = m.data['link'];
-    if (link is String && link.startsWith('/')) {
-      _ref.read(alertLinkProvider).open(link);
-    }
+    if (link is String) _openLink(link);
+  }
+
+  void _openLink(String link) {
+    if (link.startsWith('/')) _ref.read(alertLinkProvider).open(link);
   }
 }
 

@@ -45,5 +45,6 @@ String friendlyError(AppLocalizations l, Object e) {
   if (s.contains('at least one item')) return l.needOneItem;
   if (s.contains('Discount cannot exceed')) return l.discountTooBig;
   if (s.contains('Received cannot exceed')) return l.receivedTooBig;
+  if (s.contains('entries_amount_paisa_check')) return l.billZeroTotal;
   return l.errorGeneric;
 }

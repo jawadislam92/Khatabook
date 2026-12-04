@@ -1,3 +1,5 @@
+import 'alerts_bell.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -135,11 +137,7 @@ class _TodayTab extends ConsumerWidget {
               icon: const Icon(Icons.edit_notifications_outlined),
               onPressed: () => context.push('/business/$spaceId/alerts'),
             ),
-          IconButton(
-            tooltip: l.notifications,
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () => context.push('/notifications'),
-          ),
+          const AlertsBell(),
           IconButton(
             tooltip: l.members,
             icon: const Icon(Icons.group_outlined),

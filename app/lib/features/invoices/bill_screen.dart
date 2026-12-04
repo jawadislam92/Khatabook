@@ -88,7 +88,14 @@ class _BillScreenState extends ConsumerState<BillScreen> {
     };
     final receivedBad = received > total;
     final balance = receivedBad ? total : total - received;
-    final canIssue = items.isNotEmpty && !discountBad && !receivedBad && !_busy;
+    // A Rs 0 bill cannot go on the customer's khata, so it is not issued.
+    final zeroTotal = items.isNotEmpty && total <= 0;
+    final canIssue =
+        items.isNotEmpty &&
+        !zeroTotal &&
+        !discountBad &&
+        !receivedBad &&
+        !_busy;
 
     Widget row(String label, int paisa, {bool bold = false, Color? color}) =>
         Padding(
@@ -142,12 +149,21 @@ class _BillScreenState extends ConsumerState<BillScreen> {
                               style: text.bodyMedium,
                             ),
                           ),
-                          Text(
-                            Money.format(i.amountPaisa),
-                            style: text.bodyMedium?.copyWith(
-                              fontFamily: 'Roboto',
+                          if (i.amountPaisa <= 0)
+                            Text(
+                              l.billNoPrice,
+                              style: text.bodyMedium?.copyWith(
+                                color: scheme.error,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                          else
+                            Text(
+                              Money.format(i.amountPaisa),
+                              style: text.bodyMedium?.copyWith(
+                                fontFamily: 'Roboto',
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -171,6 +187,18 @@ class _BillScreenState extends ConsumerState<BillScreen> {
             row(l.taxWithRate((profile!.taxRateBp / 100).toString()), tax),
           const SizedBox(height: Tokens.s2),
           row(l.total, total, bold: true),
+          if (zeroTotal)
+            Padding(
+              key: const Key('bill-zero-total'),
+              padding: const EdgeInsets.only(top: Tokens.s2),
+              child: Text(
+                l.billZeroTotal,
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           const SizedBox(height: Tokens.s5),
           Text(
             l.howMuchPaidNow,

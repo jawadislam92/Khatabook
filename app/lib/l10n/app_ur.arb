@@ -959,5 +959,7 @@
   "kharchaTotalSpent": "کل خرچ",
   "kharchaItemCol": "چیز",
   "kharchaToReceive": "لینے ہیں",
-  "kharchaBoughtFor": "اس مہینے خریدا"
+  "kharchaBoughtFor": "اس مہینے خریدا",
+  "billZeroTotal": "یہ بل 0 روپے کا ہے۔ واپس جا کر استعمال شدہ سامان میں ہر چیز کی قیمت لکھیں، پھر بل جاری کریں۔",
+  "billNoPrice": "قیمت نہیں"
 }

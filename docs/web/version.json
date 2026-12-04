@@ -1,6 +1,6 @@
 {
-  "build": 12,
-  "version": "1.4.3",
+  "build": 13,
+  "version": "1.4.4",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
-  "notes": "New: monthly expense book in your family group. Set a monthly budget, write each expense, see what is left, and share the month as a PDF or a message. The number pad now steps aside while you type."
+  "notes": "Fixed: job alerts now show in the phone's notification area and no longer stay stuck on the screen. New bell with a count on the first screen opens all alerts. A bill with no prices now says what to fix instead of an error."
 }

@@ -1056,5 +1056,7 @@
   "kharchaTotalSpent": "Total spent",
   "kharchaItemCol": "Item",
   "kharchaToReceive": "To receive",
-  "kharchaBoughtFor": "Bought this month"
+  "kharchaBoughtFor": "Bought this month",
+  "billZeroTotal": "This bill is Rs 0. Go back to Items used and put a price on each item, then issue the bill.",
+  "billNoPrice": "No price"
 }

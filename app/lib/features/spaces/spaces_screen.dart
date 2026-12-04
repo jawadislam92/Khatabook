@@ -1,3 +1,5 @@
+import '../jobs/alerts_bell.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -222,6 +224,7 @@ class _Hero extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      const AlertsBell(color: Colors.white, size: 28),
                       IconButton(
                         tooltip: settingsLabel,
                         onPressed: onSettings,
