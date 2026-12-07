@@ -9,7 +9,9 @@ import '../../core/widgets/load_error.dart';
 import '../../l10n/app_localizations.dart';
 import '../spaces/spaces_repository.dart';
 import 'kharcha_models.dart';
+import 'kharcha_labels.dart';
 import 'kharcha_repository.dart';
+import 'kind_widgets.dart';
 
 /// Owner or manager: set the monthly budget, or turn the book off.
 class BudgetSettingsScreen extends ConsumerStatefulWidget {
@@ -127,6 +129,12 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
                 onPressed: paisa > 0 && !_saving ? () => _set(paisa) : null,
                 child: Text(l.save),
               ),
+              const SizedBox(height: Tokens.s6),
+              Text(l.kharchaTypesTitle, style: text.titleMedium),
+              const SizedBox(height: Tokens.s1),
+              Text(l.kharchaTypesHelp, style: text.bodySmall),
+              const SizedBox(height: Tokens.s3),
+              _TypesEditor(spaceId: widget.spaceId),
               if (s.budgetPaisa != null) ...[
                 const SizedBox(height: Tokens.s6),
                 OutlinedButton.icon(
@@ -144,6 +152,52 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _TypesEditor extends ConsumerWidget {
+  const _TypesEditor({required this.spaceId});
+  final String spaceId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final load = ref.watch(kharchaKindsProvider(spaceId));
+    return load.when(
+      loading: () => const LinearProgressIndicator(),
+      error: (_, _) => TextButton.icon(
+        icon: const Icon(Icons.refresh),
+        label: Text(l.retry),
+        onPressed: () => ref.invalidate(kharchaKindsProvider(spaceId)),
+      ),
+      data: (list) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (list.isEmpty) ...[
+            KindPresetPicker(spaceId: spaceId),
+            const SizedBox(height: Tokens.s3),
+          ],
+          Wrap(
+            spacing: Tokens.s2,
+            runSpacing: Tokens.s2,
+            children: [
+              for (final k in list)
+                InputChip(
+                  key: Key('type-${k.name}'),
+                  label: Text(kindLabel(l, k.name)),
+                  onPressed: () => manageKind(context, ref, k),
+                ),
+              ActionChip(
+                key: const Key('type-new'),
+                avatar: const Icon(Icons.add, size: 18),
+                label: Text(l.kharchaNewType),
+                onPressed: () => addKind(context, ref, spaceId),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

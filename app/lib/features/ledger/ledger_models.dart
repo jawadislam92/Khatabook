@@ -98,6 +98,8 @@ class Entry {
     this.reversalOf,
     this.voidedAt,
     this.updatedAt,
+    this.kind,
+    this.receiptPath,
   });
 
   final String id;
@@ -115,6 +117,14 @@ class Entry {
   final String? createdByName;
   final DateTime createdAt;
   final DateTime? updatedAt;
+
+  /// The type from the book's list (a built in code or own text).
+  final String? kind;
+
+  /// Storage path of the invoice or receipt, if one is attached.
+  final String? receiptPath;
+  bool get hasReceipt => receiptPath != null;
+  bool get receiptIsPdf => receiptPath?.toLowerCase().endsWith('.pdf') ?? false;
 
   bool get isVoided => voidedAt != null;
   bool get isReversal => source == EntrySource.reversal;
@@ -152,6 +162,7 @@ class NewEntry {
     required this.amountPaisa,
     required this.entryDate,
     this.note,
+    this.kind,
   });
   final String spaceId;
   final String partyId;
@@ -159,6 +170,7 @@ class NewEntry {
   final int amountPaisa;
   final DateTime entryDate;
   final String? note;
+  final String? kind;
 }
 
 class EntryEdit {
@@ -167,9 +179,13 @@ class EntryEdit {
     this.direction,
     this.entryDate,
     this.note,
+    this.kind,
   });
   final int? amountPaisa;
   final EntryDirection? direction;
   final DateTime? entryDate;
   final String? note;
+
+  /// Empty string clears the type.
+  final String? kind;
 }

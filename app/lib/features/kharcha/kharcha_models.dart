@@ -1,7 +1,8 @@
 // Monthly kharcha book: house spending against a monthly budget. Money is
 // always integer paisa.
 
-/// Built in types. Stored by code; anything else is the person's own text.
+/// Built in types. Stored by code so each person reads them in their own
+/// language; anything else is the person's own text.
 const kharchaKinds = [
   'grocery',
   'vegetables',
@@ -12,8 +13,114 @@ const kharchaKinds = [
   'medicine',
   'school',
   'repairs',
+  'stock',
+  'rent',
+  'salaries',
+  'transport',
+  'food',
+  'stationery',
+  'phone',
+  'travel',
+  'stay',
+  'tickets',
+  'gifts',
+  'shopping',
+  'health',
+  'fun',
   'other',
 ];
+
+/// Starting lists offered when a book's type list is empty.
+enum KindPreset { home, shop, office, personal, trip, empty }
+
+const kindPresets = <KindPreset, List<String>>{
+  KindPreset.home: [
+    'grocery',
+    'vegetables',
+    'milk',
+    'meat',
+    'bills',
+    'fuel',
+    'medicine',
+    'school',
+    'repairs',
+    'other',
+  ],
+  KindPreset.shop: [
+    'stock',
+    'rent',
+    'bills',
+    'salaries',
+    'transport',
+    'food',
+    'repairs',
+    'other',
+  ],
+  KindPreset.office: [
+    'rent',
+    'salaries',
+    'bills',
+    'phone',
+    'stationery',
+    'travel',
+    'food',
+    'other',
+  ],
+  KindPreset.personal: [
+    'food',
+    'shopping',
+    'transport',
+    'bills',
+    'health',
+    'fun',
+    'gifts',
+    'other',
+  ],
+  KindPreset.trip: [
+    'travel',
+    'stay',
+    'food',
+    'tickets',
+    'shopping',
+    'gifts',
+    'other',
+  ],
+  KindPreset.empty: [],
+};
+
+/// One type in a book's own list.
+class KharchaType {
+  const KharchaType({
+    required this.id,
+    required this.spaceId,
+    required this.name,
+    this.sort = 0,
+  });
+  final String id;
+  final String spaceId;
+
+  /// A built in code or the person's own text.
+  final String name;
+  final int sort;
+
+  factory KharchaType.fromRow(Map<String, dynamic> r) => KharchaType(
+    id: r['id'] as String,
+    spaceId: r['space_id'] as String,
+    name: r['name'] as String,
+    sort: (r['sort'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// An invoice or receipt picked on the phone, waiting to be attached.
+class ReceiptFile {
+  const ReceiptFile({required this.bytes, required this.name});
+  final List<int> bytes;
+  final String name;
+
+  bool get isPdf => name.toLowerCase().endsWith('.pdf');
+  String get ext => isPdf ? 'pdf' : 'jpg';
+  String get mime => isPdf ? 'application/pdf' : 'image/jpeg';
+}
 
 class Kharcha {
   const Kharcha({
@@ -29,6 +136,7 @@ class Kharcha {
     this.note,
     this.createdByName,
     this.voidedAt,
+    this.receiptPath,
   });
 
   final String id;
@@ -45,6 +153,11 @@ class Kharcha {
   final String? createdByName;
   final DateTime createdAt;
   final DateTime? voidedAt;
+
+  /// Storage path of the attached invoice or receipt, if any.
+  final String? receiptPath;
+  bool get hasReceipt => receiptPath != null;
+  bool get receiptIsPdf => receiptPath?.toLowerCase().endsWith('.pdf') ?? false;
 
   bool get isVoided => voidedAt != null;
 
@@ -65,7 +178,26 @@ class Kharcha {
     voidedAt: r['voided_at'] == null
         ? null
         : DateTime.parse(r['voided_at'] as String),
+    receiptPath: r['receipt_path'] as String?,
   );
+}
+
+/// Amount typed on the pad ("1250.5") to paisa. Null when it is not a number.
+int? paisaFromTyped(String s) {
+  final m = RegExp(r'^(\d{0,9})(?:\.(\d{0,2}))?$').firstMatch(s);
+  if (m == null || s.isEmpty || s == '.') return null;
+  final rupees = int.tryParse(m.group(1)!.isEmpty ? '0' : m.group(1)!) ?? 0;
+  final frac = (m.group(2) ?? '').padRight(2, '0');
+  return rupees * 100 + int.parse(frac);
+}
+
+/// Paisa back to what the pad shows: 125050 → "1250.5", 125000 → "1250".
+String typedFromPaisa(int paisa) {
+  final r = paisa ~/ 100;
+  final p = paisa % 100;
+  if (p == 0) return '$r';
+  final f = p.toString().padLeft(2, '0');
+  return '$r.${f.endsWith('0') ? f[0] : f}';
 }
 
 /// What is being added or changed.

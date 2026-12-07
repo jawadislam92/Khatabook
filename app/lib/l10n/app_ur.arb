@@ -1,6 +1,6 @@
 {
   "@@locale": "ur",
-  "appTitle": "ڈیو بک",
+  "appTitle": "روز بک",
   "continueLabel": "آگے بڑھیں",
   "back": "واپس",
   "cancel": "منسوخ",
@@ -70,7 +70,7 @@
     }
   },
   "useFingerprint": "فنگر پرنٹ یا چہرہ استعمال کریں",
-  "biometricReason": "ڈیو بک کھولیں",
+  "biometricReason": "روز بک کھولیں",
   "biometricAskTitle": "فنگر پرنٹ یا چہرے سے کھولیں؟",
   "biometricAskBody": "پن لکھنے سے تیز۔ پن پھر بھی کام کرے گا۔",
   "turnOn": "آن کریں",
@@ -111,7 +111,7 @@
   "settingsChangePin": "پن بدلیں",
   "settingsAccount": "اکاؤنٹ",
   "signOut": "سائن آؤٹ",
-  "signOutConfirm": "اس فون پر ڈیو بک سے سائن آؤٹ کریں؟",
+  "signOutConfirm": "اس فون پر روز بک سے سائن آؤٹ کریں؟",
   "settingsAbout": "ایپ کے بارے میں",
   "version": "ورژن {version}",
   "@version": {
@@ -275,7 +275,7 @@
   "closingBalance": "آخری بیلنس",
   "runningBalance": "بیلنس",
   "amount": "رقم",
-  "generatedOn": "{date} کو ڈیو بک سے بنایا گیا",
+  "generatedOn": "{date} کو روز بک سے بنایا گیا",
   "@generatedOn": {
     "placeholders": {
       "date": {
@@ -366,7 +366,7 @@
   "shareLink": "لنک بھیجیں",
   "copyLink": "لنک کاپی کریں",
   "copied": "کاپی ہو گیا",
-  "inviteMessage": "ڈیو بک پر ہمارے {space} گروپ میں شامل ہوں: {link}",
+  "inviteMessage": "روز بک پر ہمارے {space} گروپ میں شامل ہوں: {link}",
   "@inviteMessage": {
     "placeholders": {
       "space": {
@@ -396,7 +396,7 @@
     }
   },
   "inviteInvalid": "یہ دعوت اب کارآمد نہیں۔ نیا لنک مانگیں۔",
-  "inviteNotFound": "یہ ڈیو بک کی دعوت نہیں لگتی۔",
+  "inviteNotFound": "یہ روز بک کی دعوت نہیں لگتی۔",
   "join": "شامل ہوں",
   "joined": "آپ {space} میں شامل ہو گئے۔",
   "@joined": {
@@ -419,10 +419,22 @@
   "remove": "نکالیں",
   "deleteGroup": "یہ گروپ ختم کریں",
   "deleteGroupTitle": "{space} ختم کریں؟",
-  "@deleteGroupTitle": {"placeholders": {"space": {"type": "String"}}},
+  "@deleteGroupTitle": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
   "deleteGroupWarning": "اس کے تمام گاہک، اندراج، کام اور بل غائب ہو جائیں گے۔ ایپ میں اسے واپس نہیں لایا جا سکتا۔",
   "deleteGroupOthers": "{count, plural, =1{1 اور شخص کے پاس سے بھی ختم ہو جائے گا۔} other{{count} اور لوگوں کے پاس سے بھی ختم ہو جائے گا۔}}",
-  "@deleteGroupOthers": {"placeholders": {"count": {"type": "int"}}},
+  "@deleteGroupOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deleteGroupPin": "ختم کرنے کے لیے اپنا PIN لکھیں",
   "deleteGroupName": "ختم کرنے کے لیے گروپ کا نام لکھیں",
   "deleteGroupNameWrong": "نام ایک جیسا نہیں ہے۔",
@@ -763,7 +775,7 @@
   "pdfJob": "کام",
   "pdfPayTo": "ادائیگی کی تفصیلات",
   "pdfThanks": "آپ کے کاروبار کا شکریہ۔",
-  "pdfMadeWith": "Duebook سے بنایا گیا",
+  "pdfMadeWith": "روز بک سے بنایا گیا",
   "pdfPaidStamp": "ادا شدہ",
   "bookKindQuestion": "یہ کھاتہ کس لیے ہے؟",
   "bookKindFamily": "فیملی",
@@ -773,10 +785,10 @@
   "contactsPick": "رابطوں سے چنیں",
   "contactsImport": "رابطے شامل کریں",
   "contactsAllowTitle": "فون کے رابطے استعمال کریں؟",
-  "contactsAllowBody": "ڈیو بک آپ کے فون سے نام اور نمبر پڑھتی ہے تاکہ آپ جلدی سے لوگ چن سکیں۔ کوئی رابطہ تبھی کھاتے میں محفوظ ہوتا ہے جب آپ اسے شامل کریں۔",
+  "contactsAllowBody": "روز بک آپ کے فون سے نام اور نمبر پڑھتی ہے تاکہ آپ جلدی سے لوگ چن سکیں۔ کوئی رابطہ تبھی کھاتے میں محفوظ ہوتا ہے جب آپ اسے شامل کریں۔",
   "contactsAllow": "اجازت دیں",
   "contactsNotNow": "ابھی نہیں",
-  "contactsDenied": "ڈیو بک آپ کے رابطے نہیں دیکھ سکتی۔ فون کی سیٹنگز میں ڈیو بک کو رابطوں کی اجازت دیں۔",
+  "contactsDenied": "روز بک آپ کے رابطے نہیں دیکھ سکتی۔ فون کی سیٹنگز میں روز بک کو رابطوں کی اجازت دیں۔",
   "contactsOpenSettings": "فون کی سیٹنگز کھولیں",
   "contactsFileHint": "رابطوں کی فائل چنیں (.vcf یا .csv)۔ فائل لینے کے لیے فون پر Contacts کھولیں، پھر Settings، پھر Export، اور فائل محفوظ کریں۔",
   "contactsChooseFile": "رابطوں کی فائل چنیں",
@@ -784,16 +796,28 @@
   "contactsSearch": "رابطے تلاش کریں",
   "contactsAlreadyIn": "پہلے سے اس کھاتے میں",
   "contactsAddCount": "{count, plural, =0{شامل کرنے کے لیے لوگ چنیں} =1{1 شخص شامل کریں} other{{count} لوگ شامل کریں}}",
-  "@contactsAddCount": {"placeholders": {"count": {"type": "int"}}},
+  "@contactsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contactsAdded": "{count, plural, =1{1 شخص شامل ہو گیا} other{{count} لوگ شامل ہو گئے}}",
-  "@contactsAdded": {"placeholders": {"count": {"type": "int"}}},
+  "@contactsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contactsSelectAll": "سب چنیں",
   "contactsClear": "ہٹائیں",
   "guestJoinTitle": "کیا آپ کو دعوت کا لنک ملا ہے؟",
   "guestJoinBody": "صرف اپنے نام سے شامل ہوں۔ ای میل یا پاس ورڈ کی ضرورت نہیں۔",
   "guestInviteLink": "دعوت کا لنک",
   "guestJoinButton": "اپنے نام سے شامل ہوں",
-  "errorGoogleInUse": "اس گوگل اکاؤنٹ کا پہلے سے اپنا ڈیو بک لاگ ان ہے۔",
+  "errorGoogleInUse": "اس گوگل اکاؤنٹ کا پہلے سے اپنا روز بک لاگ ان ہے۔",
   "guestSafeTitle": "آپ کا لاگ ان صرف اس فون پر ہے",
   "guestSafeBody": "گوگل جوڑیں تاکہ نئے فون پر بھی دوبارہ لاگ ان کر سکیں۔",
   "guestConnectGoogle": "گوگل جوڑیں",
@@ -811,14 +835,26 @@
   "holdNoteLabel": "نوٹ (اختیاری)",
   "suggestDate": "تاریخ تجویز کریں (اختیاری)",
   "suggestedDate": "تجویز: {date}",
-  "@suggestedDate": {"placeholders": {"date": {"type": "String"}}},
+  "@suggestedDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "holdSend": "مالک کو بھیجیں",
   "holdSent": "بھیج دیا۔ مالک نئی تاریخ رکھے گا۔",
   "holdBanner": "سائٹ پر کام رک گیا",
   "waitingNewDate": "مالک نئی تاریخ رکھے گا۔",
   "setNewDate": "نئی تاریخ رکھیں",
   "eventOnHold": "{actor} نے کام روک دیا",
-  "@eventOnHold": {"placeholders": {"actor": {"type": "String"}}},
+  "@eventOnHold": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
   "itemsToTake": "ساتھ لے جانے والا سامان",
   "doneOwnerBills": "کام مکمل، بل مالک بنائے گا",
   "jobDoneOwnerBills": "کام مکمل ہو گیا۔ بل مالک بنائے گا۔",
@@ -831,20 +867,62 @@
   "catalogSample": "ایکسل کے لیے نمونہ فائل",
   "importPreviewTitle": "یہ اشیاء امپورٹ کریں؟",
   "importNew": "{count} نئی",
-  "@importNew": {"placeholders": {"count": {"type": "int"}}},
+  "@importNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importUpdated": "{count} اپڈیٹ",
-  "@importUpdated": {"placeholders": {"count": {"type": "int"}}},
+  "@importUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importSkipped": "{count} قطاریں چھوڑ دی گئیں",
-  "@importSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "@importSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "skipNoName": "لائن {line}: نام نہیں",
-  "@skipNoName": {"placeholders": {"line": {"type": "int"}}},
+  "@skipNoName": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "skipBadPrice": "لائن {line}: قیمت نہیں یا غلط",
-  "@skipBadPrice": {"placeholders": {"line": {"type": "int"}}},
+  "@skipBadPrice": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "skipRepeated": "لائن {line}: یہ نام دوبارہ",
-  "@skipRepeated": {"placeholders": {"line": {"type": "int"}}},
+  "@skipRepeated": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "importWrongFile": "اس فائل میں اشیاء کے نام نہیں۔ نمونہ فائل دیکھ کر بنائیں۔",
   "importDone": "{count} اشیاء محفوظ ہو گئیں",
-  "@importDone": {"placeholders": {"count": {"type": "int"}}},
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "updateReady": "نیا ورژن تیار ہے",
   "updateNow": "اپڈیٹ کریں",
   "bookVisit": "ایک اور وزٹ بک کریں",
@@ -852,12 +930,30 @@
   "bookVisitSave": "وزٹ بک کریں",
   "visitBooked": "وزٹ بک ہو گیا۔ ٹیم کو اطلاع جائے گی۔",
   "eventFollowUp": "{actor} نے ایک اور وزٹ بک کیا",
-  "@eventFollowUp": {"placeholders": {"actor": {"type": "String"}}},
+  "@eventFollowUp": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
   "offlineStrip": "آف لائن۔ محفوظ ڈیٹا دکھایا جا رہا ہے۔",
   "waitingToSend": "{count} تبدیلیاں بھیجنے کے انتظار میں",
-  "@waitingToSend": {"placeholders": {"count": {"type": "int"}}},
+  "@waitingToSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sendFailed": "{count} تبدیلیاں نہیں بھیجی جا سکیں۔ دیکھنے کے لیے دبائیں۔",
-  "@sendFailed": {"placeholders": {"count": {"type": "int"}}},
+  "@sendFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pendingTitle": "اس فون پر تبدیلیاں",
   "pendingWaiting": "انٹرنیٹ کا انتظار",
   "sendNow": "ابھی بھیجیں",
@@ -871,7 +967,13 @@
   "changeItems": "کام کا سامان",
   "needsInternet": "اس کے لیے انٹرنیٹ چاہیے۔ انٹرنیٹ آنے پر دوبارہ کوشش کریں۔",
   "signOutPending": "اس فون پر {count} تبدیلیاں ابھی نہیں بھیجی گئیں۔ ابھی سائن آؤٹ کیا تو یہ ختم ہو جائیں گی۔",
-  "@signOutPending": {"placeholders": {"count": {"type": "int"}}},
+  "@signOutPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "alertSettings": "اطلاعات کی ترتیب",
   "alertSettingsHint": "ہر کام کتنی اطلاعات دے۔ کسی ایک کام کے لیے الگ بھی رکھ سکتے ہیں۔",
   "alertsAlways": "نئے کام کی اطلاع ہمیشہ جاتی ہے۔",
@@ -912,8 +1014,8 @@
   "kharchaFor": "کس کے لیے؟",
   "kharchaFromWhom": "کس کے لیے آیا؟",
   "kharchaHome": "گھر (بجٹ)",
-  "kharchaForPersonHelp": "یہ بجٹ سے نہیں۔ یہ {name} کے صفحے پر جائے گا، اور {name} یہ واپس کریں گے۔",
-  "kharchaFromPersonHelp": "{name} نے واپس دیا۔ {name} کا بقایا کم ہو جائے گا۔",
+  "kharchaForPersonHelp": "یہ بجٹ سے نہیں۔ یہ {name} کے صفحے پر آپ کے دیے ہوئے پیسوں میں جائے گا۔",
+  "kharchaFromPersonHelp": "یہ بجٹ میں نہیں۔ یہ {name} کے صفحے پر آپ کو ملے ہوئے پیسوں میں جائے گا۔",
   "kharchaItem": "کیا خریدا؟",
   "kharchaItemIn": "کہاں سے آیا؟",
   "kharchaItemHint": "مثلاً: آٹا 20 کلو",
@@ -961,5 +1063,53 @@
   "kharchaToReceive": "لینے ہیں",
   "kharchaBoughtFor": "اس مہینے خریدا",
   "billZeroTotal": "یہ بل 0 روپے کا ہے۔ واپس جا کر استعمال شدہ سامان میں ہر چیز کی قیمت لکھیں، پھر بل جاری کریں۔",
-  "billNoPrice": "قیمت نہیں"
+  "billNoPrice": "قیمت نہیں",
+  "enterAmount": "رقم لکھیں",
+  "kindStock": "اسٹاک",
+  "kindRent": "کرایہ",
+  "kindSalaries": "تنخواہیں",
+  "kindTransport": "آمد و رفت",
+  "kindFood": "کھانا اور چائے",
+  "kindStationery": "اسٹیشنری",
+  "kindPhone": "فون اور انٹرنیٹ",
+  "kindTravel": "سفر",
+  "kindStay": "ہوٹل اور رہائش",
+  "kindTickets": "ٹکٹ",
+  "kindGifts": "تحفے",
+  "kindShopping": "خریداری",
+  "kindHealth": "صحت",
+  "kindFun": "سیر و تفریح",
+  "kharchaNewType": "نئی قسم",
+  "kharchaTypeName": "قسم کا نام",
+  "kharchaTypeNameHint": "مثلاً: کرایہ",
+  "kharchaTypeExists": "یہ قسم پہلے سے فہرست میں ہے۔",
+  "kharchaRenameType": "نام بدلیں",
+  "kharchaRemoveType": "فہرست سے ہٹائیں",
+  "kharchaRemoveTypeHelp": "پچھلے خرچوں پر یہ قسم لگی رہے گی۔",
+  "kharchaTypesTitle": "اقسام",
+  "kharchaTypesHelp": "اس کھاتے میں سب کو یہی فہرست نظر آتی ہے۔ نام بدلنے یا ہٹانے کے لیے قسم کو دبا کر رکھیں۔",
+  "kharchaPickStart": "شروع کی فہرست چنیں۔ بعد میں کبھی بھی بدل سکتے ہیں۔",
+  "presetHome": "گھر",
+  "presetShop": "دکان",
+  "presetOffice": "دفتر",
+  "presetPersonal": "ذاتی",
+  "presetTrip": "سفر یا تقریب",
+  "presetEmpty": "خالی شروع کریں",
+  "kharchaNoTypes": "ابھی کوئی قسم نہیں۔ اپنی قسم بنائیں۔",
+  "kharchaManageTypes": "اقسام بدلیں",
+  "receiptTitle": "بل یا رسید",
+  "receiptCamera": "کیمرہ",
+  "receiptGallery": "تصویر",
+  "receiptPdf": "PDF",
+  "receiptView": "بل دیکھیں",
+  "receiptAdd": "بل لگائیں",
+  "receiptUploadFailed": "محفوظ ہو گیا، لیکن بل اپ لوڈ نہیں ہوا۔ خرچ کھول کر دوبارہ لگائیں۔",
+  "receiptTooBig": "یہ فائل بہت بڑی ہے۔ 5 MB سے چھوٹی فائل چنیں۔",
+  "receiptAttached": "بل لگ گیا",
+  "receiptReplace": "بل بدلیں",
+  "moneyOut": "پیسہ گیا",
+  "bookItemPerson": "کس لیے تھا؟ (اختیاری)",
+  "bookHouse": "گھر",
+  "bookSeeAll": "سب دیکھیں",
+  "bookSetBudget": "بجٹ رکھیں"
 }

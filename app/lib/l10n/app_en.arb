@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Duebook",
+  "appTitle": "Rozbook",
   "continueLabel": "Continue",
   "back": "Back",
   "cancel": "Cancel",
@@ -70,7 +70,7 @@
     }
   },
   "useFingerprint": "Use fingerprint or face",
-  "biometricReason": "Unlock Duebook",
+  "biometricReason": "Unlock Rozbook",
   "biometricAskTitle": "Unlock with fingerprint or face?",
   "biometricAskBody": "Faster than typing a PIN. Your PIN still works as a backup.",
   "turnOn": "Turn on",
@@ -111,7 +111,7 @@
   "settingsChangePin": "Change PIN",
   "settingsAccount": "Account",
   "signOut": "Sign out",
-  "signOutConfirm": "Sign out of Duebook on this phone?",
+  "signOutConfirm": "Sign out of Rozbook on this phone?",
   "settingsAbout": "About",
   "version": "Version {version}",
   "@version": {
@@ -149,7 +149,13 @@
   "newPerson": "New person",
   "duplicatePersonTitle": "Already in this book?",
   "duplicatePersonBody": "{name} is already in this book. Add a new person anyway?",
-  "@duplicatePersonBody": {"placeholders": {"name": {"type": "String"}}},
+  "@duplicatePersonBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "addAnyway": "Add anyway",
   "editPerson": "Edit person",
   "personName": "Name",
@@ -276,7 +282,7 @@
   "closingBalance": "Closing balance",
   "runningBalance": "Balance",
   "amount": "Amount",
-  "generatedOn": "Generated on {date} with Duebook",
+  "generatedOn": "Generated on {date} with Rozbook",
   "@generatedOn": {
     "placeholders": {
       "date": {
@@ -367,7 +373,7 @@
   "shareLink": "Share link",
   "copyLink": "Copy link",
   "copied": "Copied",
-  "inviteMessage": "Join our {space} group on Duebook: {link}",
+  "inviteMessage": "Join our {space} group on Rozbook: {link}",
   "@inviteMessage": {
     "placeholders": {
       "space": {
@@ -397,7 +403,7 @@
     }
   },
   "inviteInvalid": "This invite is not valid any more. Ask for a new link.",
-  "inviteNotFound": "That does not look like a Duebook invite.",
+  "inviteNotFound": "That does not look like a Rozbook invite.",
   "join": "Join",
   "joined": "You joined {space}.",
   "@joined": {
@@ -420,10 +426,22 @@
   "remove": "Remove",
   "deleteGroup": "Delete this group",
   "deleteGroupTitle": "Delete {space}?",
-  "@deleteGroupTitle": {"placeholders": {"space": {"type": "String"}}},
+  "@deleteGroupTitle": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
   "deleteGroupWarning": "All its customers, entries, jobs and bills will disappear. You cannot bring it back in the app.",
   "deleteGroupOthers": "{count, plural, =1{1 other person will lose it too.} other{{count} other people will lose it too.}}",
-  "@deleteGroupOthers": {"placeholders": {"count": {"type": "int"}}},
+  "@deleteGroupOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deleteGroupPin": "Enter your PIN to delete",
   "deleteGroupName": "Type the group name to delete",
   "deleteGroupNameWrong": "The name is not the same.",
@@ -851,7 +869,7 @@
   "pdfJob": "Job",
   "pdfPayTo": "Payment details",
   "pdfThanks": "Thank you for your business.",
-  "pdfMadeWith": "Made with Duebook",
+  "pdfMadeWith": "Made with Rozbook",
   "pdfPaidStamp": "PAID",
   "bookKindQuestion": "What is this book for?",
   "bookKindFamily": "Family",
@@ -861,10 +879,10 @@
   "contactsPick": "Pick from contacts",
   "contactsImport": "Import contacts",
   "contactsAllowTitle": "Use your phone contacts?",
-  "contactsAllowBody": "Duebook reads names and numbers from your phone so you can pick people quickly. A contact is only saved in the book when you add that person.",
+  "contactsAllowBody": "Rozbook reads names and numbers from your phone so you can pick people quickly. A contact is only saved in the book when you add that person.",
   "contactsAllow": "Allow",
   "contactsNotNow": "Not now",
-  "contactsDenied": "Duebook cannot see your contacts. Allow Contacts for Duebook in the phone settings.",
+  "contactsDenied": "Rozbook cannot see your contacts. Allow Contacts for Rozbook in the phone settings.",
   "contactsOpenSettings": "Open phone settings",
   "contactsFileHint": "Choose a contacts file (.vcf or .csv). To get one, open Contacts on your phone, then Settings, then Export, and save the file.",
   "contactsChooseFile": "Choose contacts file",
@@ -872,16 +890,28 @@
   "contactsSearch": "Search contacts",
   "contactsAlreadyIn": "Already in this book",
   "contactsAddCount": "{count, plural, =0{Pick people to add} =1{Add 1 person} other{Add {count} people}}",
-  "@contactsAddCount": {"placeholders": {"count": {"type": "int"}}},
+  "@contactsAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contactsAdded": "{count, plural, =1{1 person added} other{{count} people added}}",
-  "@contactsAdded": {"placeholders": {"count": {"type": "int"}}},
+  "@contactsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contactsSelectAll": "Select all",
   "contactsClear": "Clear",
   "guestJoinTitle": "Were you sent an invite link?",
   "guestJoinBody": "Join with just your name. No email or password.",
   "guestInviteLink": "Invite link",
   "guestJoinButton": "Join with my name",
-  "errorGoogleInUse": "This Google account already has its own Duebook login.",
+  "errorGoogleInUse": "This Google account already has its own Rozbook login.",
   "guestSafeTitle": "Your login is only on this phone",
   "guestSafeBody": "Connect Google so you can sign in again on a new phone.",
   "guestConnectGoogle": "Connect Google",
@@ -899,14 +929,26 @@
   "holdNoteLabel": "Note (optional)",
   "suggestDate": "Suggest a date (optional)",
   "suggestedDate": "Suggested: {date}",
-  "@suggestedDate": {"placeholders": {"date": {"type": "String"}}},
+  "@suggestedDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "holdSend": "Send to owner",
   "holdSent": "Sent. The owner will set a new date.",
   "holdBanner": "Stopped on site",
   "waitingNewDate": "The owner will set a new date.",
   "setNewDate": "Set new date",
   "eventOnHold": "{actor} stopped the job",
-  "@eventOnHold": {"placeholders": {"actor": {"type": "String"}}},
+  "@eventOnHold": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
   "itemsToTake": "Items to take",
   "doneOwnerBills": "Done, owner will bill",
   "jobDoneOwnerBills": "Job finished. The owner will make the bill.",
@@ -919,20 +961,62 @@
   "catalogSample": "Sample file for Excel",
   "importPreviewTitle": "Import these items?",
   "importNew": "{count} new",
-  "@importNew": {"placeholders": {"count": {"type": "int"}}},
+  "@importNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importUpdated": "{count} updated",
-  "@importUpdated": {"placeholders": {"count": {"type": "int"}}},
+  "@importUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importSkipped": "{count, plural, =1{1 row left out} other{{count} rows left out}}",
-  "@importSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "@importSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "skipNoName": "Line {line}: no name",
-  "@skipNoName": {"placeholders": {"line": {"type": "int"}}},
+  "@skipNoName": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "skipBadPrice": "Line {line}: price missing or not a number",
-  "@skipBadPrice": {"placeholders": {"line": {"type": "int"}}},
+  "@skipBadPrice": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "skipRepeated": "Line {line}: same name again",
-  "@skipRepeated": {"placeholders": {"line": {"type": "int"}}},
+  "@skipRepeated": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "importWrongFile": "This file has no item names. Use the sample file as a guide.",
   "importDone": "{count, plural, =1{1 item saved} other{{count} items saved}}",
-  "@importDone": {"placeholders": {"count": {"type": "int"}}},
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "updateReady": "A new version is ready",
   "updateNow": "Update",
   "bookVisit": "Book another visit",
@@ -940,12 +1024,30 @@
   "bookVisitSave": "Book visit",
   "visitBooked": "Visit booked. The team gets the usual alert.",
   "eventFollowUp": "{actor} booked another visit",
-  "@eventFollowUp": {"placeholders": {"actor": {"type": "String"}}},
+  "@eventFollowUp": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
   "offlineStrip": "Offline. Showing saved data.",
   "waitingToSend": "{count, plural, =1{1 change waiting to send} other{{count} changes waiting to send}}",
-  "@waitingToSend": {"placeholders": {"count": {"type": "int"}}},
+  "@waitingToSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sendFailed": "{count, plural, =1{1 change could not be sent. Tap to see.} other{{count} changes could not be sent. Tap to see.}}",
-  "@sendFailed": {"placeholders": {"count": {"type": "int"}}},
+  "@sendFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pendingTitle": "Changes on this phone",
   "pendingWaiting": "Waiting for internet",
   "sendNow": "Send now",
@@ -959,7 +1061,13 @@
   "changeItems": "Items on a job",
   "needsInternet": "This needs internet. Try again when you are connected.",
   "signOutPending": "{count, plural, =1{1 change on this phone has not been sent yet. Signing out now removes it.} other{{count} changes on this phone have not been sent yet. Signing out now removes them.}}",
-  "@signOutPending": {"placeholders": {"count": {"type": "int"}}},
+  "@signOutPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "alertSettings": "Alert settings",
   "alertSettingsHint": "How many alerts each job gives. You can still change any single job.",
   "alertsAlways": "The New job alert is always sent.",
@@ -989,11 +1097,44 @@
   "pushFailed": "Alerts could not be set up on this phone. Check the internet.",
   "tryAgainShort": "Try again",
   "openAlert": "Open",
-  "@alertsWith": {"placeholders": {"level": {"type": "String"}}},
-  "@alertsTimes": {"placeholders": {"count": {"type": "int"}}},
-  "@hoursShort": {"placeholders": {"count": {"type": "int"}}},
-  "@minutesShort": {"placeholders": {"count": {"type": "int"}}},
-  "@alertsCount": {"placeholders": {"a": {"type": "int"}, "b": {"type": "int"}}},
+  "@alertsWith": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "@alertsTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hoursShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@minutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@alertsCount": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
   "kharchaBook": "Monthly expense book",
   "kharchaBudget": "Budget",
   "kharchaSpent": "Spent",
@@ -1005,10 +1146,22 @@
   "kharchaFor": "For whom?",
   "kharchaFromWhom": "Who is it from?",
   "kharchaHome": "Home (budget)",
-  "kharchaForPersonHelp": "Not from the budget. It goes on {name}'s page, and {name} pays it back.",
-  "@kharchaForPersonHelp": {"placeholders": {"name": {"type": "String"}}},
-  "kharchaFromPersonHelp": "{name} paid back. It lowers what {name} owes.",
-  "@kharchaFromPersonHelp": {"placeholders": {"name": {"type": "String"}}},
+  "kharchaForPersonHelp": "Not from the budget. It goes on {name}'s page as money you gave.",
+  "@kharchaForPersonHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kharchaFromPersonHelp": "Not part of the budget. It goes on {name}'s page as money you got.",
+  "@kharchaFromPersonHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "kharchaItem": "What did you buy?",
   "kharchaItemIn": "Where did it come from?",
   "kharchaItemHint": "For example: Flour 20 kg",
@@ -1048,15 +1201,75 @@
   "kharchaDeleted": "Deleted",
   "kharchaEdit": "Change",
   "kharchaAddedBy": "Written by {name}",
-  "@kharchaAddedBy": {"placeholders": {"name": {"type": "String"}}},
+  "@kharchaAddedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "kharchaPeopleHint": "Things bought for someone else are kept on their page under People.",
   "kharchaNotForBusiness": "The expense book is for family groups.",
   "kharchaGenerated": "Made on {date}",
-  "@kharchaGenerated": {"placeholders": {"date": {"type": "String"}}},
+  "@kharchaGenerated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "kharchaTotalSpent": "Total spent",
   "kharchaItemCol": "Item",
   "kharchaToReceive": "To receive",
   "kharchaBoughtFor": "Bought this month",
   "billZeroTotal": "This bill is Rs 0. Go back to Items used and put a price on each item, then issue the bill.",
-  "billNoPrice": "No price"
+  "billNoPrice": "No price",
+  "enterAmount": "Enter amount",
+  "kindStock": "Stock",
+  "kindRent": "Rent",
+  "kindSalaries": "Salaries",
+  "kindTransport": "Transport",
+  "kindFood": "Food and tea",
+  "kindStationery": "Stationery",
+  "kindPhone": "Phone and internet",
+  "kindTravel": "Travel",
+  "kindStay": "Hotel and stay",
+  "kindTickets": "Tickets",
+  "kindGifts": "Gifts",
+  "kindShopping": "Shopping",
+  "kindHealth": "Health",
+  "kindFun": "Outings",
+  "kharchaNewType": "New type",
+  "kharchaTypeName": "Type name",
+  "kharchaTypeNameHint": "For example: Rent",
+  "kharchaTypeExists": "That type is already in the list.",
+  "kharchaRenameType": "Rename",
+  "kharchaRemoveType": "Remove from list",
+  "kharchaRemoveTypeHelp": "Earlier expenses keep this type.",
+  "kharchaTypesTitle": "Types",
+  "kharchaTypesHelp": "Everyone in this book sees the same list. Press and hold a type to rename or remove it.",
+  "kharchaPickStart": "Pick a starting list. You can change it any time.",
+  "presetHome": "Home",
+  "presetShop": "Shop",
+  "presetOffice": "Office",
+  "presetPersonal": "Personal",
+  "presetTrip": "Trip or event",
+  "presetEmpty": "Start empty",
+  "kharchaNoTypes": "No types yet. Add your own.",
+  "kharchaManageTypes": "Edit types",
+  "receiptTitle": "Invoice or receipt",
+  "receiptCamera": "Camera",
+  "receiptGallery": "Photo",
+  "receiptPdf": "PDF",
+  "receiptView": "View invoice",
+  "receiptAdd": "Attach invoice",
+  "receiptUploadFailed": "Saved, but the invoice did not upload. Open the expense and attach it again.",
+  "receiptTooBig": "That file is too big. Pick one under 5 MB.",
+  "receiptAttached": "Invoice attached",
+  "receiptReplace": "Change invoice",
+  "moneyOut": "Money out",
+  "bookItemPerson": "What was it for? (optional)",
+  "bookHouse": "House",
+  "bookSeeAll": "See all",
+  "bookSetBudget": "Set a budget"
 }

@@ -28,6 +28,9 @@ abstract class LedgerRepository {
   Future<Entry> addEntry(NewEntry entry);
   Future<Entry> editEntry(String entryId, EntryEdit edit);
   Future<void> voidEntry(String entryId, {String? note});
+
+  /// Points an entry at an uploaded invoice (null removes it). Online only.
+  Future<void> setEntryReceipt(Entry entry, String? path);
   Future<List<Reminder>> reminders(String spaceId);
   Future<Reminder> setReminder(
     String spaceId,
@@ -96,6 +99,8 @@ class SupabaseLedgerRepository implements LedgerRepository {
     updatedAt: r['updated_at'] == null
         ? null
         : DateTime.parse(r['updated_at'] as String),
+    kind: r['kind'] as String?,
+    receiptPath: r['receipt_path'] as String?,
   );
 
   Reminder _reminder(Map<String, dynamic> r) => Reminder(
@@ -303,6 +308,7 @@ class SupabaseLedgerRepository implements LedgerRepository {
       'amount_paisa': e.amountPaisa,
       'entry_date': _date(e.entryDate),
       'note': e.note?.trim().isEmpty ?? true ? null : e.note!.trim(),
+      'kind': e.kind?.trim().isEmpty ?? true ? null : e.kind!.trim(),
       'created_by': _me,
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'created_by_name': _myName,
@@ -343,6 +349,7 @@ class SupabaseLedgerRepository implements LedgerRepository {
     'amount_paisa': p['amount_paisa'],
     'entry_date': p['entry_date'],
     'note': p['note'],
+    if (p['kind'] != null) 'kind': p['kind'],
     'created_by': p['created_by'],
   };
 
@@ -359,6 +366,9 @@ class SupabaseLedgerRepository implements LedgerRepository {
     if (edit.entryDate != null) patch['entry_date'] = _date(edit.entryDate!);
     if (edit.note != null) {
       patch['note'] = edit.note!.trim().isEmpty ? null : edit.note!.trim();
+    }
+    if (edit.kind != null) {
+      patch['kind'] = edit.kind!.trim().isEmpty ? null : edit.kind!.trim();
     }
     final r = await _c
         .from('entries')
@@ -378,6 +388,12 @@ class SupabaseLedgerRepository implements LedgerRepository {
       params: {'p_entry': entryId, 'p_note': note},
     );
     _local.add('*');
+  }
+
+  @override
+  Future<void> setEntryReceipt(Entry entry, String? path) async {
+    await _c.from('entries').update({'receipt_path': path}).eq('id', entry.id);
+    _local.add(entry.spaceId);
   }
 
   @override
@@ -672,6 +688,7 @@ class PreviewLedgerRepository implements LedgerRepository {
       amountPaisa: n.amountPaisa,
       entryDate: n.entryDate,
       note: n.note?.trim().isEmpty ?? true ? null : n.note!.trim(),
+      kind: n.kind?.trim().isEmpty ?? true ? null : n.kind!.trim(),
       createdBy: 'preview',
       createdByName: 'You',
       createdAt: DateTime.now(),
@@ -703,10 +720,40 @@ class PreviewLedgerRepository implements LedgerRepository {
       createdByName: o.createdByName,
       createdAt: o.createdAt,
       updatedAt: DateTime.now(),
+      kind: edit.kind == null
+          ? o.kind
+          : (edit.kind!.trim().isEmpty ? null : edit.kind!.trim()),
+      receiptPath: o.receiptPath,
     );
     _entries[i] = n;
     _changes.add(o.spaceId);
     return n;
+  }
+
+  @override
+  Future<void> setEntryReceipt(Entry entry, String? path) async {
+    final i = _entries.indexWhere((e) => e.id == entry.id);
+    final o = _entries[i];
+    _entries[i] = Entry(
+      id: o.id,
+      spaceId: o.spaceId,
+      bookId: o.bookId,
+      partyId: o.partyId,
+      direction: o.direction,
+      amountPaisa: o.amountPaisa,
+      entryDate: o.entryDate,
+      note: o.note,
+      source: o.source,
+      reversalOf: o.reversalOf,
+      voidedAt: o.voidedAt,
+      createdBy: o.createdBy,
+      createdByName: o.createdByName,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+      kind: o.kind,
+      receiptPath: path,
+    );
+    _changes.add(o.spaceId);
   }
 
   @override

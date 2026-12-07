@@ -192,12 +192,12 @@ class CatalogScreen extends ConsumerWidget {
     final seesCost = items.any((i) => i.costPricePaisa != null);
     return _shareFile(
       catalogCsv(items, includeCost: seesCost),
-      'duebook-items.csv',
+      'rozbook-items.csv',
     );
   }
 
   Future<void> _sample() =>
-      _shareFile(catalogSampleCsv(), 'duebook-items-sample.csv');
+      _shareFile(catalogSampleCsv(), 'rozbook-items-sample.csv');
 
   /// Pick a CSV, show what would change, save on OK. Nothing is saved
   /// before the person agrees.

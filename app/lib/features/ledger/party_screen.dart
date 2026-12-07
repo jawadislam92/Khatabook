@@ -10,6 +10,7 @@ import '../../core/widgets/load_error.dart';
 import '../../core/widgets/money_text.dart';
 import '../../l10n/app_localizations.dart';
 import '../spaces/spaces_repository.dart';
+import '../kharcha/kharcha_labels.dart';
 import 'ledger_models.dart';
 import 'ledger_repository.dart';
 import 'party_form.dart';
@@ -281,6 +282,8 @@ class EntryTile extends StatelessWidget {
         l.reversalNote
       else if (entry.note != null)
         entry.note!,
+      if (entry.kind != null) kindLabel(l, entry.kind),
+      if (entry.hasReceipt) l.receiptView,
       if (entry.isVoided) l.cancelled else if (entry.wasEdited) l.edited,
     ].join('  ·  ');
     return ListTile(

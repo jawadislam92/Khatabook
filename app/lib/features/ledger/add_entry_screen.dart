@@ -108,6 +108,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
               const SizedBox(height: Tokens.s3),
               TextField(
                 controller: _search,
+                onTapOutside: (_) => FocusScope.of(context).unfocus(),
                 autofocus: (parties.value?.length ?? 0) > 6,
                 onChanged: (v) =>
                     setState(() => _query = v.trim().toLowerCase()),
@@ -314,6 +315,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                 const SizedBox(height: Tokens.s3),
                 TextField(
                   controller: _note,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => FocusScope.of(context).unfocus(),
                   textCapitalization: TextCapitalization.sentences,

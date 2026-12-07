@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,6 +33,7 @@ import '../../features/lock/lock_screen.dart';
 import '../../features/lock/set_pin_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/spaces/spaces_repository.dart';
 import '../../features/spaces/spaces_screen.dart';
 import '../config/app_config.dart';
 import '../security/app_lock.dart';
@@ -144,11 +146,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'add',
-            builder: (_, st) => AddEntryScreen(
+            builder: (_, st) => _AddMoney(
               spaceId: st.pathParameters['sid']!,
-              direction: st.uri.queryParameters['direction'] == 'got'
-                  ? EntryDirection.got
-                  : EntryDirection.gave,
+              isIn:
+                  st.uri.queryParameters['dir'] == 'in' ||
+                  st.uri.queryParameters['direction'] == 'got',
               partyId: st.uri.queryParameters['party'],
             ),
           ),
@@ -236,4 +238,30 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 class _Refresh extends ChangeNotifier {
   void ping() => notifyListeners();
+}
+
+/// Family books use the one Add screen (money out / in, house or a person).
+/// The business ledger keeps its own "I gave / I got" screen.
+class _AddMoney extends ConsumerWidget {
+  const _AddMoney({required this.spaceId, required this.isIn, this.partyId});
+  final String spaceId;
+  final bool isIn;
+  final String? partyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final space = ref
+        .watch(mySpacesProvider)
+        .value
+        ?.where((s) => s.id == spaceId)
+        .firstOrNull;
+    if (space != null && space.businessEnabled) {
+      return AddEntryScreen(
+        spaceId: spaceId,
+        direction: isIn ? EntryDirection.got : EntryDirection.gave,
+        partyId: partyId,
+      );
+    }
+    return AddKharchaScreen(spaceId: spaceId, isIn: isIn, partyId: partyId);
+  }
 }

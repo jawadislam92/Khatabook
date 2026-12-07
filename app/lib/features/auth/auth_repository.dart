@@ -43,7 +43,7 @@ enum AuthFailureKind {
   /// The person closed the Google account picker. Not an error to show.
   cancelled,
 
-  /// This Google account already belongs to another Duebook login.
+  /// This Google account already belongs to another Rozbook login.
   googleInUse,
   unknown,
 }

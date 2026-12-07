@@ -160,41 +160,46 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
           ),
           children: [
             // Zero totals after a failed request would read as "nothing due".
-            if (family)
-              BudgetCard(
-                spaceId: widget.spaceId,
-                canAdd: space.myRole != MemberRole.viewer,
-              ),
             if (totalsLoad.failed || remindersLoad.failed)
               LoadError(onRetry: retry),
-            if (!totalsLoad.failed)
-              _TotalsCard(totals: totals, hue: hue, simple: simple),
-            const SizedBox(height: Tokens.s3),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionButton(
-                    label: l.iGaveMoney,
-                    icon: Icons.arrow_outward_rounded,
-                    color: MoneyText.colorFor(context, true),
-                    onTap: () => context.push(
-                      '/space/${widget.spaceId}/add?direction=gave',
+            // A family book: one card, Money out / Money in, this month.
+            if (family)
+              FamilyBookHeader(
+                spaceId: widget.spaceId,
+                totals: totals,
+                canAdd: space.myRole != MemberRole.viewer,
+                manager: manager,
+              )
+            else ...[
+              if (!totalsLoad.failed)
+                _TotalsCard(totals: totals, hue: hue, simple: simple),
+              const SizedBox(height: Tokens.s3),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ActionButton(
+                      label: l.iGaveMoney,
+                      icon: Icons.arrow_outward_rounded,
+                      color: MoneyText.colorFor(context, true),
+                      onTap: () => context.push(
+                        '/space/${widget.spaceId}/add?direction=gave',
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: Tokens.s3),
-                Expanded(
-                  child: _ActionButton(
-                    label: l.iGotMoney,
-                    icon: Icons.call_received_rounded,
-                    color: MoneyText.colorFor(context, false),
-                    onTap: () => context.push(
-                      '/space/${widget.spaceId}/add?direction=got',
+                  const SizedBox(width: Tokens.s3),
+                  Expanded(
+                    child: _ActionButton(
+                      label: l.iGotMoney,
+                      icon: Icons.call_received_rounded,
+                      color: MoneyText.colorFor(context, false),
+                      onTap: () => context.push(
+                        '/space/${widget.spaceId}/add?direction=got',
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
             if (space != null && space.kind == SpaceKind.group) ...[
               const SizedBox(height: Tokens.s5),
               _ByMember(spaceId: widget.spaceId),

@@ -15,19 +15,26 @@ import '../ledger/party_form.dart';
 import 'kharcha_labels.dart';
 import 'kharcha_models.dart';
 import 'kharcha_repository.dart';
+import 'kind_widgets.dart';
+import 'receipt_widgets.dart';
 
-/// Add kharcha (money out) or Paisa aaya (money in). For the house it goes in
-/// the kharcha book against the budget. For a person it is an ordinary entry
-/// on that person's page, so they pay it back, and the budget is not touched.
+/// The one Add screen of a family book: money out or money in. For the house
+/// it goes in the kharcha book against the budget. For a person it is an entry
+/// on that person's page (I gave / I got) and the budget is not touched. Both
+/// carry a type from the book's list and can carry an invoice.
 class AddKharchaScreen extends ConsumerStatefulWidget {
   const AddKharchaScreen({
     super.key,
     required this.spaceId,
     this.isIn = false,
     this.existing,
+    this.partyId,
   });
   final String spaceId;
   final bool isIn;
+
+  /// Opens with this person chosen instead of the house.
+  final String? partyId;
 
   /// Set when changing a row of the book.
   final Kharcha? existing;
@@ -38,42 +45,64 @@ class AddKharchaScreen extends ConsumerStatefulWidget {
 
 class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
   /// Null means the house (budget).
-  String? _partyId;
-  String _digits = '';
+  late String? _partyId = widget.partyId;
+  late bool _in = widget.existing?.isIn ?? widget.isIn;
+
+  /// What was typed on the pad, for example "1250.5".
+  String _typed = '';
   DateTime _date = DateTime.now();
   String? _kind;
-  bool _ownKind = false;
+  ReceiptFile? _receipt;
+
+  /// The number pad behaves like a keyboard: open while the amount is being
+  /// typed, closed by a tap anywhere else.
+  late bool _padOpen = widget.existing == null;
+  static const _padGroup = 'amount-pad';
   final _item = TextEditingController();
-  final _own = TextEditingController();
   bool _saving = false;
   bool _showItemError = false;
 
-  bool get _isIn => widget.existing?.isIn ?? widget.isIn;
+  bool get _isIn => _in;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
     if (e != null) {
-      _digits = '${e.amountPaisa ~/ 100}';
+      _typed = typedFromPaisa(e.amountPaisa);
       _date = e.date;
       _item.text = e.item;
       _kind = e.kind;
-      if (e.kind != null && !kharchaKinds.contains(e.kind)) {
-        _ownKind = true;
-        _own.text = e.kind!;
-      }
     }
   }
 
   @override
   void dispose() {
     _item.dispose();
-    _own.dispose();
     super.dispose();
   }
 
-  int get _paisa => (int.tryParse(_digits) ?? 0) * 100;
+  int get _paisa => paisaFromTyped(_typed) ?? 0;
+
+  void _key(String d) {
+    final t = _typed;
+    final dot = t.indexOf('.');
+    if (d == '.') {
+      if (dot >= 0) return;
+      setState(() => _typed = t.isEmpty ? '0.' : '$t.');
+      return;
+    }
+    if (dot >= 0) {
+      if (t.length - dot > 2) return;
+    } else {
+      if (t.length >= 9) return;
+      if (t == '0') {
+        setState(() => _typed = d);
+        return;
+      }
+    }
+    setState(() => _typed = t + d);
+  }
 
   Color get _color => _isIn ? Tokens.get : Tokens.give;
 
@@ -100,7 +129,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          editing ? l.kharchaEdit : (_isIn ? l.paisaAaya : l.addKharcha),
+          editing ? l.kharchaEdit : (_isIn ? l.kharchaMoneyIn : l.moneyOut),
         ),
         backgroundColor: _color,
         foregroundColor: Colors.white,
@@ -114,8 +143,68 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
             child: ListView(
               padding: const EdgeInsets.all(Tokens.s4),
               children: [
+                if (!editing) ...[
+                  SegmentedButton<bool>(
+                    key: const Key('dir-switch'),
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      selectedBackgroundColor: _color,
+                      selectedForegroundColor: Colors.white,
+                    ),
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.north_east),
+                        label: Text(l.moneyOut, key: const Key('dir-out')),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.south_west),
+                        label: Text(l.kharchaMoneyIn, key: const Key('dir-in')),
+                      ),
+                    ],
+                    selected: {_in},
+                    onSelectionChanged: (v) => setState(() => _in = v.first),
+                  ),
+                  const SizedBox(height: Tokens.s4),
+                ],
+                TapRegion(
+                  groupId: _padGroup,
+                  child: GestureDetector(
+                    onTap: () {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _padOpen = true);
+                    },
+                    child: _AmountBox(
+                      focused: _padOpen && !keyboardUp,
+                      typed: _typed,
+                      color: _color,
+                      big: simple,
+                      label: l.amount,
+                      hint: l.enterAmount,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 24,
+                  child: _paisa < 100
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(top: Tokens.s1),
+                          child: Text(
+                            NumberWords.rupees(_paisa ~/ 100, lang),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: Tokens.s2),
                 TextField(
                   key: const Key('kharcha-item'),
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   controller: _item,
                   maxLength: 120,
                   textInputAction: TextInputAction.done,
@@ -125,8 +214,12 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     if (_showItemError) setState(() => _showItemError = false);
                   },
                   decoration: InputDecoration(
-                    labelText: _isIn ? l.kharchaItemIn : l.kharchaItem,
-                    hintText: _isIn ? l.kharchaItemInHint : l.kharchaItemHint,
+                    labelText: !forHouse
+                        ? l.bookItemPerson
+                        : (_isIn ? l.kharchaItemIn : l.kharchaItem),
+                    hintText: !forHouse
+                        ? null
+                        : (_isIn ? l.kharchaItemInHint : l.kharchaItemHint),
                     errorText: _showItemError ? l.kharchaItemNeeded : null,
                   ),
                 ),
@@ -185,7 +278,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                   ],
                   const SizedBox(height: Tokens.s4),
                 ],
-                if (forHouse && !_isIn) ...[
+                ...[
                   const SizedBox(height: Tokens.s2),
                   Text(
                     l.kharchaType,
@@ -210,9 +303,55 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     if (d != null) setState(() => _date = d);
                   },
                 ),
+                ...[
+                  const SizedBox(height: Tokens.s4),
+                  Text(
+                    l.receiptTitle,
+                    style: text.labelLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: Tokens.s2),
+                  if (_receipt != null)
+                    ReceiptChip(
+                      file: _receipt!,
+                      onRemove: () => setState(() => _receipt = null),
+                    )
+                  else
+                    Wrap(
+                      spacing: Tokens.s2,
+                      runSpacing: Tokens.s2,
+                      children: [
+                        if (widget.existing?.hasReceipt ?? false)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.receipt_long_outlined),
+                            label: Text(l.receiptView),
+                            onPressed: () =>
+                                openReceipt(context, widget.existing!),
+                          ),
+                        OutlinedButton.icon(
+                          key: const Key('receipt-attach'),
+                          icon: const Icon(Icons.attach_file),
+                          label: Text(
+                            (widget.existing?.hasReceipt ?? false)
+                                ? l.receiptReplace
+                                : l.receiptAdd,
+                          ),
+                          onPressed: () async {
+                            final f = await pickReceipt(context);
+                            if (f != null && mounted) {
+                              setState(() => _receipt = f);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                ],
               ],
             ),
           ),
+          // The pad and Save step aside while the phone keyboard is up;
+          // tapping the amount box at the top brings them back.
           if (!keyboardUp)
             Container(
               padding: const EdgeInsets.fromLTRB(
@@ -230,49 +369,34 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      _digits.isEmpty
-                          ? 'Rs 0'
-                          : 'Rs ${Money.groupDigits(int.parse(_digits))}',
-                      style: TextStyle(
-                        fontSize: simple ? 40 : 36,
-                        fontWeight: FontWeight.w800,
-                        color: _color,
-                        fontFamily: 'Roboto',
+                    if (_padOpen)
+                      TapRegion(
+                        groupId: _padGroup,
+                        onTapOutside: (_) {
+                          if (_padOpen) setState(() => _padOpen = false);
+                        },
+                        child: NumberPad(
+                          decimal: true,
+                          onDigit: _key,
+                          onBackspace: () => setState(
+                            () => _typed = _typed.isEmpty
+                                ? ''
+                                : _typed.substring(0, _typed.length - 1),
+                          ),
+                        ),
                       ),
-                    ),
-                    SizedBox(
-                      height: 24,
-                      child: _digits.isEmpty
-                          ? null
-                          : Text(
-                              NumberWords.rupees(int.parse(_digits), lang),
-                              style: text.bodyMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                    ),
-                    NumberPad(
-                      onDigit: (d) {
-                        if (_digits.length >= 9) return;
-                        if (_digits.isEmpty && d == '0') return;
-                        setState(() => _digits += d);
-                      },
-                      onBackspace: () => setState(
-                        () => _digits = _digits.isEmpty
-                            ? ''
-                            : _digits.substring(0, _digits.length - 1),
-                      ),
-                    ),
                     const SizedBox(height: Tokens.s3),
-                    FilledButton(
-                      key: const Key('kharcha-save'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _color,
-                        minimumSize: const Size.fromHeight(52),
+                    TapRegion(
+                      groupId: _padGroup,
+                      child: FilledButton(
+                        key: const Key('kharcha-save'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _color,
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        onPressed: _paisa > 0 && !_saving ? _save : null,
+                        child: Text(l.save),
                       ),
-                      onPressed: _paisa > 0 && !_saving ? _save : null,
-                      child: Text(l.save),
                     ),
                   ],
                 ),
@@ -285,72 +409,130 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
 
   Widget _kinds(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final own = ref.watch(ownKindsProvider(widget.spaceId)).value ?? const [];
+    final load = ref.watch(kharchaKindsProvider(widget.spaceId));
+    final list = load.value;
+    if (list == null) {
+      return load.hasError
+          ? TextButton.icon(
+              icon: const Icon(Icons.refresh),
+              label: Text(l.retry),
+              onPressed: () =>
+                  ref.invalidate(kharchaKindsProvider(widget.spaceId)),
+            )
+          : const LinearProgressIndicator();
+    }
+    if (list.isEmpty && _kind == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KindPresetPicker(spaceId: widget.spaceId),
+          const SizedBox(height: Tokens.s2),
+          _newKindChip(context),
+        ],
+      );
+    }
+    final names = {for (final k in list) k.name};
     return Wrap(
       spacing: Tokens.s2,
       runSpacing: Tokens.s2,
       children: [
-        for (final k in [...kharchaKinds, ...own.take(8)])
+        for (final k in list)
+          GestureDetector(
+            key: Key('kind-${k.name}'),
+            onLongPress: () => manageKind(context, ref, k),
+            child: ChoiceChip(
+              label: Text(kindLabel(l, k.name)),
+              selected: _kind == k.name,
+              onSelected: (v) => setState(() => _kind = v ? k.name : null),
+            ),
+          ),
+        // A row being changed may carry a type no longer in the list.
+        if (_kind != null && !names.contains(_kind))
           ChoiceChip(
-            label: Text(kindLabel(l, k)),
-            selected: !_ownKind && _kind == k,
-            onSelected: (v) => setState(() {
-              _ownKind = false;
-              _kind = v ? k : null;
-            }),
+            label: Text(kindLabel(l, _kind)),
+            selected: true,
+            onSelected: (_) => setState(() => _kind = null),
           ),
-        ChoiceChip(
-          avatar: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l.kharchaOwnType),
-          selected: _ownKind,
-          onSelected: (v) => setState(() => _ownKind = v),
-        ),
-        if (_ownKind)
-          TextField(
-            controller: _own,
-            maxLength: 40,
-            autofocus: true,
-            decoration: InputDecoration(hintText: l.kharchaOwnTypeHint),
-          ),
+        _newKindChip(context),
       ],
+    );
+  }
+
+  Widget _newKindChip(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ActionChip(
+      key: const Key('kind-new'),
+      avatar: const Icon(Icons.add, size: 18),
+      label: Text(l.kharchaNewType),
+      onPressed: () async {
+        final k = await addKind(context, ref, widget.spaceId);
+        if (k != null && mounted) setState(() => _kind = k.name);
+      },
     );
   }
 
   Future<void> _save() async {
     final l = AppLocalizations.of(context);
     final item = _item.text.trim();
-    if (item.isEmpty) {
+    if (item.isEmpty && _partyId == null) {
       setState(() => _showItemError = true);
       return;
     }
     setState(() => _saving = true);
     try {
       if (_partyId != null) {
-        await ref
-            .read(ledgerRepositoryProvider)
-            .addEntry(
-              NewEntry(
-                spaceId: widget.spaceId,
-                partyId: _partyId!,
-                direction: _isIn ? EntryDirection.got : EntryDirection.gave,
-                amountPaisa: _paisa,
-                entryDate: _date,
-                note: item,
-              ),
-            );
+        final ledger = ref.read(ledgerRepositoryProvider);
+        final entry = await ledger.addEntry(
+          NewEntry(
+            spaceId: widget.spaceId,
+            partyId: _partyId!,
+            direction: _isIn ? EntryDirection.got : EntryDirection.gave,
+            amountPaisa: _paisa,
+            entryDate: _date,
+            note: item,
+            kind: _kind,
+          ),
+        );
+        if (_receipt != null) {
+          try {
+            final path = await ref
+                .read(kharchaRepositoryProvider)
+                .uploadEntryReceipt(widget.spaceId, entry.id, _receipt!);
+            await ledger.setEntryReceipt(entry, path);
+          } catch (_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l.receiptUploadFailed)));
+            context.pop();
+            return;
+          }
+        }
       } else {
         final input = KharchaInput(
           isIn: _isIn,
           amountPaisa: _paisa,
           date: _date,
           item: item,
-          kind: _isIn ? null : (_ownKind ? _own.text : _kind),
+          kind: _kind,
         );
         final repo = ref.read(kharchaRepositoryProvider);
+        final Kharcha row;
         if (widget.existing != null) {
           await repo.edit(widget.existing!.id, input);
+          row = widget.existing!;
         } else {
-          await repo.add(widget.spaceId, input);
+          row = await repo.add(widget.spaceId, input);
+        }
+        if (_receipt != null) {
+          try {
+            await repo.attachReceipt(row, _receipt!);
+          } catch (_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l.receiptUploadFailed)));
+            context.pop();
+            return;
+          }
         }
       }
       if (!mounted) return;
@@ -364,5 +546,69 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
             .showSnackBar(SnackBar(content: Text(l.errorGeneric)));
       }
     }
+  }
+}
+
+/// The amount being typed, in a clear box with a label, or a hint when empty.
+class _AmountBox extends StatelessWidget {
+  const _AmountBox({
+    required this.focused,
+    required this.typed,
+    required this.color,
+    required this.big,
+    required this.label,
+    required this.hint,
+  });
+  final bool focused;
+  final String typed;
+  final Color color;
+  final bool big;
+  final String label;
+  final String hint;
+
+  String get _shown {
+    final dot = typed.indexOf('.');
+    final whole = dot < 0 ? typed : typed.substring(0, dot);
+    final grouped = Money.groupDigits(int.tryParse(whole) ?? 0);
+    return dot < 0 ? grouped : '$grouped${typed.substring(dot)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final empty = typed.isEmpty;
+    return InputDecorator(
+      key: const Key('amount-box'),
+      isFocused: focused,
+      decoration: InputDecoration(
+        labelText: label,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        prefixText: 'Rs ',
+        prefixStyle: TextStyle(
+          fontSize: big ? 26 : 22,
+          fontWeight: FontWeight.w700,
+          color: color,
+          fontFamily: 'Roboto',
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Tokens.radius),
+          borderSide: BorderSide(color: color, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: Tokens.s4,
+          vertical: Tokens.s3,
+        ),
+      ),
+      child: Text(
+        empty ? hint : _shown,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: empty ? (big ? 24 : 20) : (big ? 34 : 30),
+          fontWeight: empty ? FontWeight.w400 : FontWeight.w800,
+          color: empty ? scheme.onSurfaceVariant : color,
+          fontFamily: 'Roboto',
+        ),
+      ),
+    );
   }
 }

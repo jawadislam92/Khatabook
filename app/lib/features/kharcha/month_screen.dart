@@ -11,11 +11,13 @@ import '../../core/widgets/load_error.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_repository.dart';
 import '../spaces/spaces_repository.dart';
+import 'book_row_tile.dart';
 import 'budget_card.dart';
 import 'kharcha_labels.dart';
 import 'kharcha_models.dart';
 import 'kharcha_repository.dart';
 import 'month_report.dart';
+import 'receipt_widgets.dart';
 
 /// One month of the kharcha book: totals, every row, spending by type, and
 /// what was bought for other people. Shared as a PDF or a message.
@@ -178,7 +180,7 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
         children: [
           BudgetSummary(summary: s, showMonth: false),
           heading(l.kharchaSummary),
-          if (s.rows.isEmpty)
+          if (r.rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Tokens.s4),
               child: Text(
@@ -186,41 +188,14 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
                 style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
-          for (final k in s.rows)
-            Card(
-              margin: const EdgeInsets.only(bottom: Tokens.s2),
-              child: ListTile(
-                onTap: () => _open(k),
-                leading: CircleAvatar(
-                  backgroundColor: (k.isIn ? Tokens.get : Tokens.give)
-                      .withValues(alpha: 0.12),
-                  child: Icon(
-                    k.isIn
-                        ? Icons.savings_outlined
-                        : Icons.shopping_bag_outlined,
-                    color: k.isIn ? Tokens.get : Tokens.give,
-                  ),
-                ),
-                title: Text(
-                  k.item,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  [
-                    friendlyDate(context, k.date),
-                    k.isIn ? l.kharchaMoneyIn : kindLabel(l, k.kind),
-                    if (k.createdByName != null) k.createdByName!,
-                  ].join(' · '),
-                ),
-                trailing: Text(
-                  '${k.isIn ? '+' : ''}${Money.format(k.amountPaisa)}',
-                  style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: k.isIn ? Tokens.get : null,
-                    fontFamily: 'Roboto',
-                  ),
-                ),
-              ),
+          for (final row in r.rows)
+            BookRowTile(
+              row: row,
+              onTap: () => row.isHouse
+                  ? _open(row.house!)
+                  : context.push(
+                      '/space/${widget.spaceId}/party/${row.party!.id}/entry/${row.id}',
+                    ),
             ),
           if (s.byKind.isNotEmpty) ...[
             heading(l.kharchaByType),
@@ -329,8 +304,21 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
                 ),
               ),
             ),
+            if (k.hasReceipt)
+              ListTile(
+                key: const Key('receipt-view'),
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: Text(l.receiptView),
+                onTap: () => Navigator.pop(ctx, 'receipt'),
+              ),
             if (canChange) ...[
               const Divider(),
+              ListTile(
+                key: const Key('receipt-attach-row'),
+                leading: const Icon(Icons.attach_file),
+                title: Text(k.hasReceipt ? l.receiptReplace : l.receiptAdd),
+                onTap: () => Navigator.pop(ctx, 'attach'),
+              ),
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
                 title: Text(l.kharchaEdit),
@@ -350,6 +338,27 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
       ),
     );
     if (!mounted) return;
+    if (action == 'receipt') {
+      await openReceipt(context, k);
+      return;
+    }
+    if (action == 'attach') {
+      final f = await pickReceipt(context);
+      if (f == null || !mounted) return;
+      try {
+        await ref.read(kharchaRepositoryProvider).attachReceipt(k, f);
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(l.receiptAttached)));
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(l.errorGeneric)));
+        }
+      }
+      return;
+    }
     if (action == 'edit') {
       context.push('/space/${widget.spaceId}/kharcha/add', extra: k);
     } else if (action == 'delete') {

@@ -136,12 +136,16 @@ class _DuebookAppState extends ConsumerState<DuebookApp> {
           data: mq.copyWith(
             textScaler: TextScaler.linear(factor.clamp(0.8, 2.0)),
           ),
-          child: ClearOfSystemBars(
-            child: Column(
-              children: [
-                Expanded(child: child ?? const SizedBox.shrink()),
-                const OfflineStrip(),
-              ],
+          // A tap on empty space anywhere hides the phone keyboard.
+          child: GestureDetector(
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: ClearOfSystemBars(
+              child: Column(
+                children: [
+                  Expanded(child: child ?? const SizedBox.shrink()),
+                  const OfflineStrip(),
+                ],
+              ),
             ),
           ),
         );

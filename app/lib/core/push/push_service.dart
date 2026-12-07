@@ -21,7 +21,7 @@ enum PushStatus {
   unknown,
   on,
 
-  /// The phone does not let Duebook show alerts.
+  /// The phone does not let Rozbook show alerts.
   off,
 
   /// Alerts are allowed but this phone could not be registered.

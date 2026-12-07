@@ -8,6 +8,9 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/load_error.dart';
 import '../../core/widgets/money_text.dart';
 import '../../l10n/app_localizations.dart';
+import '../kharcha/kharcha_labels.dart';
+import '../kharcha/kharcha_repository.dart';
+import '../kharcha/receipt_widgets.dart';
 import 'ledger_models.dart';
 import 'ledger_repository.dart';
 
@@ -144,6 +147,38 @@ class EntryDetailScreen extends ConsumerWidget {
               l.noteOptional.split(' ').first,
               entry.note!,
             ),
+          if (entry.kind != null)
+            row(Icons.sell_outlined, l.kharchaType, kindLabel(l, entry.kind)),
+          if (entry.hasReceipt || canChange) ...[
+            const SizedBox(height: Tokens.s2),
+            Wrap(
+              spacing: Tokens.s2,
+              runSpacing: Tokens.s2,
+              children: [
+                if (entry.hasReceipt)
+                  OutlinedButton.icon(
+                    key: const Key('entry-receipt-view'),
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: Text(l.receiptView),
+                    onPressed: () => openReceiptPath(
+                      context,
+                      entry.receiptPath!,
+                      entry.note ?? pb.party.name,
+                    ),
+                  ),
+                if (canChange)
+                  OutlinedButton.icon(
+                    key: const Key('entry-receipt-attach'),
+                    icon: const Icon(Icons.attach_file),
+                    label: Text(
+                      entry.hasReceipt ? l.receiptReplace : l.receiptAdd,
+                    ),
+                    onPressed: () => _attach(context, ref, entry),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Tokens.s2),
+          ],
           row(
             Icons.person_outline,
             l.addedBy(entry.createdByName ?? ''),
@@ -178,6 +213,22 @@ class EntryDetailScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _attach(BuildContext context, WidgetRef ref, Entry entry) async {
+    final l = AppLocalizations.of(context);
+    final f = await pickReceipt(context);
+    if (f == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final path = await ref
+          .read(kharchaRepositoryProvider)
+          .uploadEntryReceipt(spaceId, entry.id, f);
+      await ref.read(ledgerRepositoryProvider).setEntryReceipt(entry, path);
+      messenger.showSnackBar(SnackBar(content: Text(l.receiptAttached)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.receiptUploadFailed)));
+    }
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Entry entry) async {

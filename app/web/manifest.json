@@ -1,11 +1,11 @@
 {
-    "name": "Duebook",
-    "short_name": "Duebook",
+    "name": "Rozbook",
+    "short_name": "Rozbook",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Rozbook: business and home ledger.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

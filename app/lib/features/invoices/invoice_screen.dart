@@ -456,7 +456,7 @@ class InvoiceScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final msg = l.invoiceMessage(
-      profile?.name(lang) ?? 'Duebook',
+      profile?.name(lang) ?? 'Rozbook',
       inv.number,
       inv.customerName,
       Money.format(inv.totalPaisa),

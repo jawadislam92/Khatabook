@@ -29,7 +29,7 @@ void main() {
     jazzcash: 'JazzCash',
     payments: ur ? 'ادائیگیاں' : 'Payments',
     thanks: ur ? 'آپ کے کاروبار کا شکریہ۔' : 'Thank you for your business.',
-    madeWith: 'Made with Duebook',
+    madeWith: 'Made with Rozbook',
     paidStamp: 'PAID',
     cancelledStamp: 'CANCELLED',
     methodLabel: (m) => m.name,

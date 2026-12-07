@@ -102,7 +102,7 @@ Future<void> shareCsv(
       files: [
         XFile.fromData(
           bytes,
-          name: 'duebook-$spaceName-${isoDate(DateTime.now())}.csv',
+          name: 'rozbook-$spaceName-${isoDate(DateTime.now())}.csv',
           mimeType: 'text/csv',
         ),
       ],

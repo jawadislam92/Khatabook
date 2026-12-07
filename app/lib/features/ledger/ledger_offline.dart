@@ -10,6 +10,8 @@ Map<String, dynamic> pendingEntryRow(Map<String, dynamic> p, String bookId) => {
   'amount_paisa': p['amount_paisa'],
   'entry_date': p['entry_date'],
   'note': p['note'],
+  'kind': p['kind'],
+  'receipt_path': null,
   'source_type': 'manual',
   'reversal_of': null,
   'voided_at': null,

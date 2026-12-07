@@ -6,67 +6,175 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/load_error.dart';
 import '../../l10n/app_localizations.dart';
+import '../ledger/ledger_models.dart';
+import 'book_row_tile.dart';
 import 'kharcha_labels.dart';
 import 'kharcha_models.dart';
 import 'kharcha_repository.dart';
+import 'month_report.dart';
 
-/// This month's kharcha on the family group home: budget, spent, left, and
-/// the two actions. Shows nothing while the book is off.
-class BudgetCard extends ConsumerWidget {
-  const BudgetCard({super.key, required this.spaceId, this.canAdd = true});
+/// The top of a family book: one card with this month's money (budget,
+/// spent, left, money in) and the people totals (you will get / give), the
+/// two actions Money out and Money in, and the latest records of the month.
+class FamilyBookHeader extends ConsumerWidget {
+  const FamilyBookHeader({
+    super.key,
+    required this.spaceId,
+    required this.totals,
+    this.canAdd = true,
+    this.manager = false,
+  });
   final String spaceId;
+  final SpaceTotals totals;
   final bool canAdd;
+  final bool manager;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
     final month = monthOf(DateTime.now());
-    final load = ref.watch(kharchaMonthProvider((spaceId, month)));
-    if (load.failed) {
-      return LoadError(
-        onRetry: () => ref.invalidate(kharchaMonthProvider((spaceId, month))),
-      );
+    final key = (spaceId, month);
+    final load = ref.watch(kharchaReportProvider(key));
+    void retry() {
+      ref.invalidate(kharchaMonthProvider(key));
+      ref.invalidate(kharchaReportProvider(key));
     }
-    final s = load.value;
-    if (s == null || s.budgetPaisa == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Tokens.s3),
-      child: BudgetSummary(
-        summary: s,
-        onTap: () => context.push('/space/$spaceId/kharcha'),
-        actions: canAdd
-            ? Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const Key('add-kharcha'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Tokens.give,
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      onPressed: () =>
-                          context.push('/space/$spaceId/kharcha/add'),
-                      icon: const Icon(Icons.shopping_bag_outlined),
-                      label: Text(AppLocalizations.of(context).addKharcha),
-                    ),
+
+    final buttons = canAdd
+        ? Padding(
+            padding: const EdgeInsets.only(top: Tokens.s3),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _BigButton(
+                    key: const Key('money-out'),
+                    label: l.moneyOut,
+                    icon: Icons.north_east_rounded,
+                    color: Tokens.give,
+                    onTap: () => context.push('/space/$spaceId/add?dir=out'),
                   ),
-                  const SizedBox(width: Tokens.s3),
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const Key('paisa-aaya'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Tokens.get,
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      onPressed: () =>
-                          context.push('/space/$spaceId/kharcha/add?dir=in'),
-                      icon: const Icon(Icons.savings_outlined),
-                      label: Text(AppLocalizations.of(context).paisaAaya),
-                    ),
+                ),
+                const SizedBox(width: Tokens.s3),
+                Expanded(
+                  child: _BigButton(
+                    key: const Key('money-in'),
+                    label: l.kharchaMoneyIn,
+                    icon: Icons.south_west_rounded,
+                    color: Tokens.get,
+                    onTap: () => context.push('/space/$spaceId/add?dir=in'),
                   ),
-                ],
-              )
-            : null,
+                ),
+              ],
+            ),
+          )
+        : const SizedBox.shrink();
+
+    return load.when(
+      loading: () => Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(Tokens.s5),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          buttons,
+        ],
       ),
+      error: (_, _) => Column(
+        children: [
+          LoadError(onRetry: retry),
+          buttons,
+        ],
+      ),
+      data: (r) {
+        final recent = r.rows.take(5).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BudgetSummary(
+              summary: r.summary,
+              totals: totals,
+              onTap: () => context.push('/space/$spaceId/kharcha'),
+              onSetBudget: manager
+                  ? () => context.push('/space/$spaceId/kharcha/settings')
+                  : null,
+            ),
+            buttons,
+            const SizedBox(height: Tokens.s5),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.thisMonth,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (r.rows.isNotEmpty)
+                  TextButton(
+                    key: const Key('book-see-all'),
+                    onPressed: () => context.push('/space/$spaceId/kharcha'),
+                    child: Text(l.bookSeeAll),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Tokens.s2),
+            if (recent.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Tokens.s3),
+                child: Text(
+                  l.kharchaNothing,
+                  style: text.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            for (final row in recent)
+              BookRowTile(
+                row: row,
+                onTap: () => context.push(
+                  row.isHouse
+                      ? '/space/$spaceId/kharcha'
+                      : '/space/$spaceId/party/${row.party!.id}/entry/${row.id}',
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _BigButton extends StatelessWidget {
+  const _BigButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final simple = MediaQuery.textScalerOf(context).scale(1) > 1.2;
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        minimumSize: Size(double.infinity, simple ? 72 : 60),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Tokens.s3,
+          vertical: Tokens.s3,
+        ),
+      ),
+      onPressed: onTap,
+      icon: Icon(icon, size: 26),
+      label: Text(label, textAlign: TextAlign.center),
     );
   }
 }
@@ -79,11 +187,19 @@ class BudgetSummary extends StatelessWidget {
     this.onTap,
     this.actions,
     this.showMonth = true,
+    this.totals,
+    this.onSetBudget,
   });
   final MonthSummary summary;
   final bool showMonth;
   final VoidCallback? onTap;
   final Widget? actions;
+
+  /// People totals, shown in the same card on the family home.
+  final SpaceTotals? totals;
+
+  /// Shown as "Set a budget" when no budget is set.
+  final VoidCallback? onSetBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -161,9 +277,32 @@ class BudgetSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: Tokens.s3),
               ],
-              if (s.budgetPaisa == null)
-                Text(l.kharchaNoBudget, style: text.bodyMedium)
-              else
+              if (s.budgetPaisa == null) ...[
+                Row(
+                  children: [
+                    figure(l.kharchaSpent, s.spentPaisa),
+                    figure(l.kharchaMoneyIn, s.inPaisa, color: Tokens.get),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.kharchaNoBudget,
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    if (onSetBudget != null)
+                      TextButton(
+                        key: const Key('set-budget'),
+                        onPressed: onSetBudget,
+                        child: Text(l.bookSetBudget),
+                      ),
+                  ],
+                ),
+              ] else
                 Row(
                   children: [
                     figure(l.kharchaBudget, s.budgetPaisa!),
@@ -188,6 +327,27 @@ class BudgetSummary extends StatelessWidget {
                     color: barColor,
                     backgroundColor: barColor.withValues(alpha: 0.15),
                   ),
+                ),
+              ],
+              if (totals != null) ...[
+                const SizedBox(height: Tokens.s3),
+                const Divider(height: 1),
+                const SizedBox(height: Tokens.s3),
+                Row(
+                  children: [
+                    figure(
+                      l.youWillGet,
+                      totals!.willGetPaisa,
+                      color: Tokens.get,
+                      key: const Key('book-will-get'),
+                    ),
+                    figure(
+                      l.youWillGive,
+                      totals!.willGivePaisa,
+                      color: Tokens.give,
+                      key: const Key('book-will-give'),
+                    ),
+                  ],
                 ),
               ],
               if (actions != null) ...[

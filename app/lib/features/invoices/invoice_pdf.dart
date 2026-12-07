@@ -84,7 +84,7 @@ class InvoicePdf {
     final date = DateFormat('d MMM yyyy');
     final name = profile?.nameEn.trim().isNotEmpty ?? false
         ? profile!.nameEn
-        : 'Duebook';
+        : 'Rozbook';
 
     pw.Widget money(
       String label,

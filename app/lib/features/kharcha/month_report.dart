@@ -32,10 +32,65 @@ class PersonMonth {
   int get boughtPaisa => bought.fold(0, (s, e) => s + e.amountPaisa);
 }
 
+/// One line of the family book: a house row or a person's entry.
+class BookRow {
+  BookRow.house(Kharcha k) : house = k, entry = null, party = null;
+  BookRow.person(Entry e, Party p) : house = null, entry = e, party = p;
+
+  final Kharcha? house;
+  final Entry? entry;
+  final Party? party;
+
+  bool get isHouse => house != null;
+  String get id => house?.id ?? entry!.id;
+  DateTime get date => house?.date ?? entry!.entryDate;
+  DateTime get createdAt => house?.createdAt ?? entry!.createdAt;
+  int get amountPaisa => house?.amountPaisa ?? entry!.amountPaisa;
+  bool get isIn => house?.isIn ?? entry!.direction == EntryDirection.got;
+  String? get kind => house != null ? house!.kind : entry!.kind;
+  bool get hasReceipt => house?.hasReceipt ?? entry!.hasReceipt;
+  String? get createdByName =>
+      house != null ? house!.createdByName : entry!.createdByName;
+
+  /// What the line is about: the item, or the person's note.
+  String get title {
+    if (house != null) return house!.item;
+    final n = entry!.note?.trim();
+    return (n == null || n.isEmpty) ? party!.name : n;
+  }
+}
+
 class MonthReport {
-  const MonthReport({required this.summary, required this.people});
+  const MonthReport({
+    required this.summary,
+    required this.people,
+    this.rows = const [],
+  });
   final MonthSummary summary;
   final List<PersonMonth> people;
+
+  /// Every house row and person entry of the month, newest first.
+  final List<BookRow> rows;
+}
+
+/// House rows and person entries of a month in one list, newest first.
+List<BookRow> bookRows(
+  MonthSummary summary,
+  List<Entry> monthEntries,
+  List<Party> people,
+) {
+  final byId = {for (final p in people) p.id: p};
+  final out = <BookRow>[
+    for (final k in summary.rows) BookRow.house(k),
+    for (final e in monthEntries)
+      if (_counts(e) && byId.containsKey(e.partyId))
+        BookRow.person(e, byId[e.partyId]!),
+  ];
+  out.sort((a, b) {
+    final d = b.date.compareTo(a.date);
+    return d != 0 ? d : b.createdAt.compareTo(a.createdAt);
+  });
+  return out;
 }
 
 bool _counts(Entry e) => !e.isVoided && !e.isReversal;
@@ -83,12 +138,14 @@ final kharchaReportProvider =
         to: DateTime(m.year, m.month + 1, 0),
       );
       final balances = await ref.watch(partyBalancesProvider(key.$1).future);
+      final people = [
+        for (final pb in balances)
+          if (!pb.party.isCustomer) pb,
+      ];
       return MonthReport(
         summary: summary,
-        people: peopleForMonth(entries, [
-          for (final pb in balances)
-            if (!pb.party.isCustomer) pb,
-        ]),
+        people: peopleForMonth(entries, people),
+        rows: bookRows(summary, entries, [for (final pb in people) pb.party]),
       );
     });
 

@@ -10,6 +10,7 @@ class NumberPad extends StatelessWidget {
     required this.onDigit,
     required this.onBackspace,
     this.trailing,
+    this.decimal = false,
   });
 
   final void Function(String digit) onDigit;
@@ -17,6 +18,10 @@ class NumberPad extends StatelessWidget {
 
   /// Optional widget in the bottom left slot, for example a fingerprint button.
   final Widget? trailing;
+
+  /// Shows a "." key in the bottom left slot (instead of [trailing]); it is
+  /// passed to [onDigit] as ".".
+  final bool decimal;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +45,10 @@ class NumberPad extends StatelessWidget {
             childAspectRatio: 1.35,
             children: [
               for (var i = 1; i <= 9; i++) key('$i'),
-              trailing ?? const SizedBox.shrink(),
+              if (decimal)
+                KeyedSubtree(key: const Key('pad-dot'), child: key('.'))
+              else
+                trailing ?? const SizedBox.shrink(),
               key('0'),
               Semantics(
                 button: true,

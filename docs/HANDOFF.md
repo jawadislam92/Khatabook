@@ -87,6 +87,19 @@ Branch: everything is on `claude/khatabook-field-service-plan-7dg24c`. There is 
 - **Local test login (web on this PC only).** `app/tool_build_local_web.sh` builds the web app with `DEV_AUTO_EMAIL`/`DEV_AUTO_PASSWORD` from `app/.env.qa`; it then signs in as the QA user by itself and skips the welcome and PIN screens. The rule (`devAutoSignInAllowed` in `app_config.dart`) only allows it on the web at localhost or 127.0.0.1; phones and normal builds ignore it (`test/dev_auto_sign_in_test.dart`). Never upload that build: it carries the QA password. Serve it with the `duebook-web` entry in `.claude/launch.json` (python http.server on 8099).
 - Node for the tools: `C:/laragon/bin/nodejs/node-v22`, with `NODE_PATH=/c/src/pwtools/node_modules`.
 
+### One family book (7 December, version 1.6.0, build 15)
+The family home no longer shows two systems. "I gave / I got" and the expense book are one book:
+- **Home:** one card with Budget, Money in, Spent and Left, plus You will get and You will give. Below it are two buttons, Money out (red) and Money in (green), then "This month": the latest 5 house rows and person entries, mixed.
+- **Add screen:** one screen (`kharcha/add_kharcha_screen.dart`), reached at `/space/:sid/add?dir=out|in&party=`. It has the Out/In switch, the amount pad, For whom (House or a person), type, note, date and invoice.
+  - House rows still go to `kharcha`.
+  - Person rows go to `entries`, which now have `kind` and `receipt_path`.
+- **Router:** `_AddMoney` in `app_router.dart` sends business spaces to the old `AddEntryScreen`. The business side is unchanged.
+- **Migration** `20261209000100_unified_book.sql`, test `17_unified_book_test.sql`:
+  - type and invoice on entries, allowed on manual entries only
+  - a rename of a type also renames it on entries
+  - every family book gets the home list of types, and new family books get it through a trigger
+- **Applied to dev and prod** on 7 December, together with `20261208000100` on prod, with both version rows added. The app version that uses them (1.6.0) is not released yet.
+
 ### Monthly kharcha book (1 December, version 1.4.0, build 9)
 Asked for: the owner's younger brother gets 1 lakh a month for the house and wants each purchase, the budget left, money in, a separate record of what he bought for Bhaijaan or Awais, and a month report to share in the group. Only family groups change; business groups do not get it.
 - Migration `20261201000100_kharcha.sql`, test `15_kharcha_test.sql`.

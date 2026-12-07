@@ -91,7 +91,7 @@ void main() {
     await tester.tap(find.text('Check invite'));
     await tester.pumpAndSettle();
     expect(
-      find.text('That does not look like a Duebook invite.'),
+      find.text('That does not look like a Rozbook invite.'),
       findsOneWidget,
     );
   });

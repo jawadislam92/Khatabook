@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -19,8 +20,26 @@ abstract class KharchaRepository {
   Future<void> edit(String id, KharchaInput input);
   Future<void> delete(String id);
 
-  /// The person's own types, most used first, built in codes left out.
-  Future<List<String>> ownKinds(String spaceId);
+  /// The book's own list of types, in order.
+  Future<List<KharchaType>> kinds(String spaceId);
+  Future<KharchaType> addKind(String spaceId, String name);
+  Future<void> renameKind(KharchaType kind, String name);
+  Future<void> removeKind(KharchaType kind);
+
+  /// Fills an empty list with a starting set of built in types.
+  Future<void> seedKinds(String spaceId, List<String> codes);
+
+  /// Attaches (or replaces) the invoice or receipt of a row. Online only.
+  Future<void> attachReceipt(Kharcha k, ReceiptFile file);
+  Future<void> removeReceipt(Kharcha k);
+
+  /// Uploads an invoice for a person entry and returns its storage path.
+  Future<String> uploadEntryReceipt(
+    String spaceId,
+    String entryId,
+    ReceiptFile file,
+  );
+  Future<Uint8List> receiptBytes(String path);
   Stream<void> changes(String spaceId);
 }
 
@@ -172,21 +191,125 @@ class SupabaseKharchaRepository implements KharchaRepository {
   }
 
   @override
-  Future<List<String>> ownKinds(String spaceId) async {
+  Future<List<KharchaType>> kinds(String spaceId) async {
     final rows = offlineRows(
       await _off.read(
         'kharcha_kinds:$spaceId',
         () => _c
-            .from('kharcha')
-            .select('kind')
+            .from('kharcha_kinds')
+            .select()
             .eq('space_id', spaceId)
-            .not('kind', 'is', null)
-            .order('created_at', ascending: false)
-            .limit(300),
+            .order('sort')
+            .order('created_at'),
       ),
     );
-    return _rank([for (final r in rows) r['kind'] as String?]);
+    return [for (final r in rows) KharchaType.fromRow(r)];
   }
+
+  Future<int> _nextSort(String spaceId) async {
+    final r = await _c
+        .from('kharcha_kinds')
+        .select('sort')
+        .eq('space_id', spaceId)
+        .order('sort', ascending: false)
+        .limit(1);
+    return r.isEmpty ? 1 : ((r.first['sort'] as num).toInt() + 1);
+  }
+
+  @override
+  Future<KharchaType> addKind(String spaceId, String name) async {
+    final r = await _c
+        .from('kharcha_kinds')
+        .insert({
+          'space_id': spaceId,
+          'name': name.trim(),
+          'sort': await _nextSort(spaceId),
+          'created_by': _me,
+        })
+        .select()
+        .single();
+    _local.add(spaceId);
+    return KharchaType.fromRow(r);
+  }
+
+  @override
+  Future<void> renameKind(KharchaType kind, String name) async {
+    await _c.rpc(
+      'rename_kharcha_kind',
+      params: {'p_id': kind.id, 'p_name': name.trim()},
+    );
+    _local.add(kind.spaceId);
+  }
+
+  @override
+  Future<void> removeKind(KharchaType kind) async {
+    await _c.from('kharcha_kinds').delete().eq('id', kind.id);
+    _local.add(kind.spaceId);
+  }
+
+  @override
+  Future<void> seedKinds(String spaceId, List<String> codes) async {
+    if (codes.isEmpty) return;
+    await _c.from('kharcha_kinds').upsert([
+      for (var i = 0; i < codes.length; i++)
+        {
+          'space_id': spaceId,
+          'name': codes[i],
+          'sort': i + 1,
+          'created_by': _me,
+        },
+    ], ignoreDuplicates: true);
+    _local.add(spaceId);
+  }
+
+  @override
+  Future<void> attachReceipt(Kharcha k, ReceiptFile file) async {
+    final path = '${k.spaceId}/${k.id}/${const Uuid().v4()}.${file.ext}';
+    final bucket = _c.storage.from('receipts');
+    await bucket.uploadBinary(
+      path,
+      Uint8List.fromList(file.bytes),
+      fileOptions: sb.FileOptions(contentType: file.mime),
+    );
+    await _c.from('kharcha').update({'receipt_path': path}).eq('id', k.id);
+    if (k.receiptPath != null) {
+      try {
+        await bucket.remove([k.receiptPath!]);
+      } catch (_) {}
+    }
+    _local.add(k.spaceId);
+  }
+
+  @override
+  Future<void> removeReceipt(Kharcha k) async {
+    if (k.receiptPath == null) return;
+    await _c.from('kharcha').update({'receipt_path': null}).eq('id', k.id);
+    try {
+      await _c.storage.from('receipts').remove([k.receiptPath!]);
+    } catch (_) {}
+    _local.add(k.spaceId);
+  }
+
+  @override
+  Future<String> uploadEntryReceipt(
+    String spaceId,
+    String entryId,
+    ReceiptFile file,
+  ) async {
+    final path = '$spaceId/e-$entryId/${const Uuid().v4()}.${file.ext}';
+    await _c.storage
+        .from('receipts')
+        .uploadBinary(
+          path,
+          Uint8List.fromList(file.bytes),
+          fileOptions: sb.FileOptions(contentType: file.mime),
+        );
+    return path;
+  }
+
+  @override
+  Future<Uint8List> receiptBytes(String path) =>
+      _c.storage.from('receipts').download(path);
 
   @override
   Stream<void> changes(String spaceId) {
@@ -215,6 +338,13 @@ class SupabaseKharchaRepository implements KharchaRepository {
           filter: filter,
           callback: (_) => controller.add(null),
         )
+        .onPostgresChanges(
+          event: sb.PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'kharcha_kinds',
+          filter: filter,
+          callback: (_) => controller.add(null),
+        )
         .subscribe();
     controller.onCancel = () {
       sub.cancel();
@@ -222,18 +352,6 @@ class SupabaseKharchaRepository implements KharchaRepository {
     };
     return controller.stream;
   }
-}
-
-List<String> _rank(Iterable<String?> kinds) {
-  final count = <String, int>{};
-  for (final k in kinds) {
-    final t = k?.trim() ?? '';
-    if (t.isEmpty || kharchaKinds.contains(t)) continue;
-    count[t] = (count[t] ?? 0) + 1;
-  }
-  return (count.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-      .map((e) => e.key)
-      .toList();
 }
 
 /// In memory, with a sample month in the preview family group.
@@ -271,6 +389,10 @@ class PreviewKharchaRepository implements KharchaRepository {
     add(2, 'Electricity bill', 'bills', 14500);
     add(3, 'Sabzi and fruit', 'vegetables', 2400);
     add(3, 'From Ammi', 'other', 5000, isIn: true);
+    final home = kindPresets[KindPreset.home]!;
+    for (var i = 0; i < home.length; i++) {
+      _kinds.add(KharchaType(id: 'h$i', spaceId: 'f', name: home[i], sort: i));
+    }
   }
 
   final _budgets = <String, Map<String, int?>>{};
@@ -323,7 +445,13 @@ class PreviewKharchaRepository implements KharchaRepository {
     return k;
   }
 
-  Kharcha _copy(Kharcha o, KharchaInput i, {DateTime? voided}) => Kharcha(
+  Kharcha _copy(
+    Kharcha o,
+    KharchaInput i, {
+    DateTime? voided,
+    String? receipt,
+    bool setReceipt = false,
+  }) => Kharcha(
     id: o.id,
     spaceId: o.spaceId,
     isIn: i.isIn,
@@ -336,6 +464,7 @@ class PreviewKharchaRepository implements KharchaRepository {
     createdByName: o.createdByName,
     createdAt: o.createdAt,
     voidedAt: voided ?? o.voidedAt,
+    receiptPath: setReceipt ? receipt : o.receiptPath,
   );
 
   KharchaInput _input(Kharcha k) => KharchaInput(
@@ -363,11 +492,122 @@ class PreviewKharchaRepository implements KharchaRepository {
     _changes.add(_rows[i].spaceId);
   }
 
+  final _kinds = <KharchaType>[];
+  final _files = <String, Uint8List>{};
+
   @override
-  Future<List<String>> ownKinds(String spaceId) async => _rank([
-    for (final k in _rows)
-      if (k.spaceId == spaceId) k.kind,
-  ]);
+  Future<List<KharchaType>> kinds(String spaceId) async => [
+    for (final k in _kinds)
+      if (k.spaceId == spaceId) k,
+  ]..sort((a, b) => a.sort.compareTo(b.sort));
+
+  @override
+  Future<KharchaType> addKind(String spaceId, String name) async {
+    final t = name.trim();
+    if (_kinds.any(
+      (k) => k.spaceId == spaceId && k.name.toLowerCase() == t.toLowerCase(),
+    )) {
+      throw StateError('duplicate');
+    }
+    final k = KharchaType(id: 't${_n++}', spaceId: spaceId, name: t, sort: _n);
+    _kinds.add(k);
+    _changes.add(spaceId);
+    return k;
+  }
+
+  @override
+  Future<void> renameKind(KharchaType kind, String name) async {
+    final i = _kinds.indexWhere((k) => k.id == kind.id);
+    if (i < 0) throw StateError('not found');
+    final old = _kinds[i].name;
+    _kinds[i] = KharchaType(
+      id: kind.id,
+      spaceId: kind.spaceId,
+      name: name.trim(),
+      sort: kind.sort,
+    );
+    for (var j = 0; j < _rows.length; j++) {
+      final r = _rows[j];
+      if (r.spaceId == kind.spaceId && r.kind == old && !r.isVoided) {
+        _rows[j] = _copy(
+          r,
+          KharchaInput(
+            isIn: r.isIn,
+            amountPaisa: r.amountPaisa,
+            date: r.date,
+            item: r.item,
+            kind: name.trim(),
+            note: r.note,
+          ),
+        );
+      }
+    }
+    _changes.add(kind.spaceId);
+  }
+
+  @override
+  Future<void> removeKind(KharchaType kind) async {
+    _kinds.removeWhere((k) => k.id == kind.id);
+    _changes.add(kind.spaceId);
+  }
+
+  @override
+  Future<void> seedKinds(String spaceId, List<String> codes) async {
+    for (var i = 0; i < codes.length; i++) {
+      if (_kinds.any((k) => k.spaceId == spaceId && k.name == codes[i])) {
+        continue;
+      }
+      _kinds.add(
+        KharchaType(
+          id: 't${_n++}',
+          spaceId: spaceId,
+          name: codes[i],
+          sort: i + 1,
+        ),
+      );
+    }
+    _changes.add(spaceId);
+  }
+
+  void _setReceipt(String id, String? path) {
+    final i = _rows.indexWhere((k) => k.id == id);
+    if (i < 0) throw StateError('not found');
+    _rows[i] = _copy(
+      _rows[i],
+      _input(_rows[i]),
+      receipt: path,
+      setReceipt: true,
+    );
+    _changes.add(_rows[i].spaceId);
+  }
+
+  @override
+  Future<void> attachReceipt(Kharcha k, ReceiptFile file) async {
+    final path = '${k.spaceId}/${k.id}/r${_n++}.${file.ext}';
+    _files[path] = Uint8List.fromList(file.bytes);
+    _setReceipt(k.id, path);
+  }
+
+  @override
+  Future<void> removeReceipt(Kharcha k) async => _setReceipt(k.id, null);
+
+  @override
+  Future<String> uploadEntryReceipt(
+    String spaceId,
+    String entryId,
+    ReceiptFile file,
+  ) async {
+    final path = '$spaceId/e-$entryId/r${_n++}.${file.ext}';
+    _files[path] = Uint8List.fromList(file.bytes);
+    return path;
+  }
+
+  @override
+  Future<Uint8List> receiptBytes(String path) async {
+    final b = _files[path];
+    if (b == null) throw StateError('not found');
+    return b;
+  }
 
   @override
   Stream<void> changes(String spaceId) =>
@@ -427,10 +667,11 @@ final kharchaOnProvider = FutureProvider.family<bool, String>((ref, spaceId) {
       .then((b) => b != null);
 });
 
-final ownKindsProvider = FutureProvider.family<List<String>, String>((
+/// The book's own list of types.
+final kharchaKindsProvider = FutureProvider.family<List<KharchaType>, String>((
   ref,
   spaceId,
 ) {
   ref.watch(kharchaVersionProvider(spaceId));
-  return ref.watch(kharchaRepositoryProvider).ownKinds(spaceId);
+  return ref.watch(kharchaRepositoryProvider).kinds(spaceId);
 });
