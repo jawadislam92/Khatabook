@@ -1,6 +1,6 @@
 {
-  "build": 13,
-  "version": "1.4.4",
+  "build": 16,
+  "version": "1.6.1",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
-  "notes": "Fixed: job alerts now show in the phone's notification area and no longer stay stuck on the screen. New bell with a count on the first screen opens all alerts. A bill with no prices now says what to fix instead of an error."
+  "notes": "New: one family book. Money out and Money in on one screen, for the house or a person, with types and invoice photos. You can now delete your account from Settings."
 }

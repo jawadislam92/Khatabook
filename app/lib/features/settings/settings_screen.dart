@@ -129,11 +129,31 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: Tokens.s3),
         ],
         Card(
-          child: ListTile(
-            leading: Icon(Icons.logout, color: scheme.error),
-            title: Text(l.signOut, style: TextStyle(color: scheme.error)),
-            subtitle: Text(ref.watch(currentUserProvider).value?.email ?? ''),
-            onTap: () => _signOut(context, ref),
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(Icons.logout, color: scheme.error),
+                title: Text(l.signOut, style: TextStyle(color: scheme.error)),
+                subtitle: Text(
+                  ref.watch(currentUserProvider).value?.email ?? '',
+                ),
+                onTap: () => _signOut(context, ref),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('delete-account'),
+                leading: Icon(
+                  Icons.person_remove_outlined,
+                  color: scheme.error,
+                ),
+                title: Text(
+                  l.deleteAccount,
+                  style: TextStyle(color: scheme.error),
+                ),
+                subtitle: Text(l.deleteAccountHint),
+                onTap: () => _deleteAccount(context, ref),
+              ),
+            ],
           ),
         ),
         section(l.settingsAbout, Icons.info_rounded, Tokens.saffronDeep),
@@ -179,6 +199,69 @@ class SettingsScreen extends ConsumerWidget {
     await ref.read(authRepositoryProvider).signOut();
     // The next person on this phone must not see this person's saved data.
     await ref.read(offlineSyncProvider).clearAll();
+  }
+
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final messenger = ScaffoldMessenger.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.deleteAccount),
+        content: SingleChildScrollView(child: Text(l.deleteAccountWarning)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('delete-account-confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.deleteAccountConfirm),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: Tokens.s4),
+              Expanded(child: Text(l.deleteAccountWorking)),
+            ],
+          ),
+        ),
+      ),
+    );
+    try {
+      // Stop pushes to this phone while the login still works.
+      try {
+        await ref.read(pushServiceProvider).signedOut();
+      } catch (_) {}
+      await ref.read(authRepositoryProvider).deleteAccount();
+    } on AuthFailure {
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(l.errorGeneric)));
+      return;
+    }
+    navigator.pop();
+    await ref.read(pinStoreProvider).clear();
+    await ref.read(appSettingsProvider.notifier).resetSecurity();
+    await ref.read(appLockProvider.notifier).pinWasCleared();
+    await ref.read(offlineSyncProvider).clearAll();
+    messenger.showSnackBar(SnackBar(content: Text(l.deleteAccountDone)));
   }
 }
 

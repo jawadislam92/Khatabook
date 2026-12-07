@@ -1271,5 +1271,11 @@
   "bookItemPerson": "What was it for? (optional)",
   "bookHouse": "House",
   "bookSeeAll": "See all",
-  "bookSetBudget": "Set a budget"
+  "bookSetBudget": "Set a budget",
+  "deleteAccount": "Delete account",
+  "deleteAccountHint": "Remove your account and your own books for good",
+  "deleteAccountWarning": "This deletes your account for good.\n\n• Books that only you use are erased with everything in them.\n• In books shared with others, what you wrote stays for them and shows as \"Deleted user\". If you own a shared book, the next manager or member becomes its owner.\n• Your name, phone number and sign in are removed.\n\nThis cannot be undone.",
+  "deleteAccountConfirm": "Delete my account",
+  "deleteAccountWorking": "Deleting your account",
+  "deleteAccountDone": "Your account has been deleted."
 }

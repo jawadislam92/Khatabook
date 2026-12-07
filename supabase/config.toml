@@ -33,3 +33,7 @@ verify_jwt = false
 
 [functions.backup_to_s3]
 verify_jwt = false
+
+# Called from the app with the person's own token; the gateway checks it.
+[functions.delete_account]
+verify_jwt = true

@@ -72,6 +72,10 @@ abstract class AuthRepository {
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
 
+  /// Deletes the account on the server for good (books only this person
+  /// uses, name, phone, sign in), then signs out on this phone.
+  Future<void> deleteAccount();
+
   /// Whether this repository talks to a real server.
   bool get isLive;
 }
@@ -273,6 +277,27 @@ class SupabaseAuthRepository implements AuthRepository {
     }
     await _client.auth.signOut();
   }
+
+  @override
+  Future<void> deleteAccount() async {
+    try {
+      final res = await _client.functions.invoke(
+        'delete_account',
+        method: sb.HttpMethod.post,
+      );
+      if (res.status != 200) {
+        throw AuthFailure(AuthFailureKind.unknown, '${res.status}');
+      }
+    } on AuthFailure {
+      rethrow;
+    } catch (e) {
+      throw AuthFailure(AuthFailureKind.network, '$e');
+    }
+    // The server has already closed the login; clear it here too.
+    try {
+      await signOut();
+    } catch (_) {}
+  }
 }
 
 /// Preview mode: no server. Any email and password work. Used for the web
@@ -367,6 +392,12 @@ class PreviewAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async => _set(null);
+
+  @override
+  Future<void> deleteAccount() async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    _set(null);
+  }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

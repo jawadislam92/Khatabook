@@ -355,6 +355,11 @@ void main() {
     await _home(tester);
     await tester.tap(find.text('Spent'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Electricity bill'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Electricity bill'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Spent by type'),
@@ -379,6 +384,11 @@ void main() {
     await _home(tester);
     await tester.tap(find.text('Spent'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Electricity bill'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.ensureVisible(find.text('Electricity bill').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Electricity bill').last);
@@ -408,6 +418,11 @@ void main() {
     repo.fail = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Electricity bill'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Electricity bill'), findsOneWidget);
   });
 

@@ -87,6 +87,21 @@ Branch: everything is on `claude/khatabook-field-service-plan-7dg24c`. There is 
 - **Local test login (web on this PC only).** `app/tool_build_local_web.sh` builds the web app with `DEV_AUTO_EMAIL`/`DEV_AUTO_PASSWORD` from `app/.env.qa`; it then signs in as the QA user by itself and skips the welcome and PIN screens. The rule (`devAutoSignInAllowed` in `app_config.dart`) only allows it on the web at localhost or 127.0.0.1; phones and normal builds ignore it (`test/dev_auto_sign_in_test.dart`). Never upload that build: it carries the QA password. Serve it with the `duebook-web` entry in `.claude/launch.json` (python http.server on 8099).
 - Node for the tools: `C:/laragon/bin/nodejs/node-v22`, with `NODE_PATH=/c/src/pwtools/node_modules`.
 
+### Delete my account (8 December, version 1.6.1, build 16)
+Google Play requires a way to delete the account, in the app and on the web.
+- **App:** Settings > Account > Delete account. A warning, then a red "Delete my account" button, then a progress dialog. On success the app signs out and clears the PIN and the offline copies. On failure it shows the generic error and keeps the login. Code: `deleteAccount()` in `auth/auth_repository.dart`, `_deleteAccount` in `settings/settings_screen.dart`. Test: `test/delete_account_test.dart`.
+- **Edge Function** `delete_account` (verify_jwt on): calls `delete_my_account()` as the person, removes the erased books' files from the `receipts` bucket, then soft deletes the auth user (`deleteUser(id, true)`) so the email is gone and sign in fails, while `created_by` columns keep a valid author.
+- **Migration** `20261210000100_delete_account.sql`, test `18_delete_account_test.sql`:
+  - books nobody else uses (and groups the person deleted as owner) are erased with everything in them and their audit rows
+  - shared books the person owns pass to the highest role, then the longest member
+  - the person leaves every book; what they wrote in shared books stays and shows as "Deleted user"
+  - name, phone and photo wiped; devices, inbox, client errors, unused invites removed; links from parties cleared
+  - the guards `block_delete`, `protect_last_owner` and `check_job_items` step aside only while the session flag `app.erasing_account` is on, which only this function sets
+- **Applied to dev and prod** on 8 December with the version row added; the function is deployed on both. Checked live on dev with a throwaway account (200, books and files gone, sign in refused).
+- **Web:** `docs/web/delete-account.html` (new, English and Urdu), `privacy.html` (deletion paragraph, contact email), `index.html` (contact email). The only contact email is jawadislam63@gmail.com. Not uploaded yet. Play Data safety needs the URL `https://duebook.sparkingasia.com/delete-account.html`.
+- `kharcha_test.dart`: three tests now scroll to "Electricity bill"; from the 8th of a month the sample person entries pushed it off screen.
+- Advisor note: `protect_last_owner` still has no fixed `search_path` (an old warning); fix in a later migration.
+
 ### One family book (7 December, version 1.6.0, build 15)
 The family home no longer shows two systems. "I gave / I got" and the expense book are one book:
 - **Home:** one card with Budget, Money in, Spent and Left, plus You will get and You will give. Below it are two buttons, Money out (red) and Money in (green), then "This month": the latest 5 house rows and person entries, mixed.
