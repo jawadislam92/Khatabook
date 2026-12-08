@@ -1,7 +1,7 @@
 name: duebook
 description: Family ledger and field service app.
 publish_to: "none"
-version: 1.6.1+16
+version: 1.6.2+18
 
 environment:
   sdk: ^3.13.0

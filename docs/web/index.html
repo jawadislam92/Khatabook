@@ -49,5 +49,11 @@
   <p><a href="privacy.html">Privacy policy</a></p>
 </main>
 <footer>© 2026 Sparking Asia</footer>
+<script>
+  // A password reset email can land here instead of on its own page.
+  if (/type=recovery|error_code=/.test(location.hash)) {
+    location.replace('reset-password.html' + location.hash);
+  }
+</script>
 </body>
 </html>

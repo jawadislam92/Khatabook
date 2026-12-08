@@ -63,8 +63,13 @@ class _DuebookAppState extends ConsumerState<DuebookApp> {
     // Invite links open the join screen. Auth callbacks are handled by Supabase itself.
     try {
       final appLinks = AppLinks();
-      _links = appLinks.uriLinkStream.listen(_onLink);
-      appLinks.getInitialLink().then((u) => u == null ? null : _onLink(u));
+      _links = appLinks.uriLinkStream.listen(_onLink, onError: (_) {});
+      unawaited(
+        appLinks
+            .getInitialLink()
+            .then((u) => u == null ? null : _onLink(u))
+            .catchError((_) {}),
+      );
     } catch (_) {
       // Not supported on this platform (tests, some desktops).
     }

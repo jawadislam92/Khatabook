@@ -40,6 +40,13 @@
     }
   },
   "resetSent": "If that email has an account, a reset link is on its way.",
+  "resetTooMany": "Too many emails were sent just now. Please wait an hour and try again.",
+  "settingsUsePin": "Lock with a PIN",
+  "settingsUsePinHint": "Ask for a PIN when the app opens.",
+  "pinSkip": "Don't use a PIN",
+  "pinOffTitle": "Turn off the PIN?",
+  "pinOffBody": "Anyone who picks up this phone can open the app and see your books. You can turn the PIN on again here.",
+  "pinOffConfirm": "Turn off",
   "errorInvalidEmail": "That email address does not look right.",
   "errorPasswordWeak": "Please use at least 6 characters.",
   "errorNameRequired": "Please tell us your name.",
@@ -1277,5 +1284,7 @@
   "deleteAccountWarning": "This deletes your account for good.\n\n• Books that only you use are erased with everything in them.\n• In books shared with others, what you wrote stays for them and shows as \"Deleted user\". If you own a shared book, the next manager or member becomes its owner.\n• Your name, phone number and sign in are removed.\n\nThis cannot be undone.",
   "deleteAccountConfirm": "Delete my account",
   "deleteAccountWorking": "Deleting your account",
-  "deleteAccountDone": "Your account has been deleted."
+  "deleteAccountDone": "Your account has been deleted.",
+  "monthPrevious": "Previous month",
+  "monthNext": "Next month"
 }

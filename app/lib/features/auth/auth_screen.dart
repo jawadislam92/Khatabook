@@ -108,8 +108,20 @@ class AuthScreenState extends ConsumerState<AuthScreen> {
       setState(() => _error = l.errorInvalidEmail);
       return;
     }
-    await ref.read(authRepositoryProvider).sendPasswordReset(email);
-    if (mounted) setState(() => _info = l.resetSent);
+    setState(() {
+      _error = null;
+      _info = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).sendPasswordReset(email);
+      if (mounted) setState(() => _info = l.resetSent);
+    } on AuthFailure catch (f) {
+      final busy = RegExp('rate limit|security purposes')
+          .hasMatch((f.detail ?? '').toLowerCase());
+      if (mounted) {
+        setState(() => _error = busy ? l.resetTooMany : _message(f, l));
+      }
+    }
   }
 
   @override

@@ -116,6 +116,7 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
               children: [
                 IconButton(
                   key: const Key('month-back'),
+                  tooltip: l.monthPrevious,
                   icon: const Icon(Icons.chevron_left),
                   onPressed: () => _go(-1),
                 ),
@@ -129,6 +130,7 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
                 ),
                 IconButton(
                   key: const Key('month-next'),
+                  tooltip: l.monthNext,
                   icon: const Icon(Icons.chevron_right),
                   onPressed: _month.isBefore(thisMonth) ? () => _go(1) : null,
                 ),

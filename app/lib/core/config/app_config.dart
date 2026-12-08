@@ -17,6 +17,13 @@ class AppConfig {
   /// the Supabase auth redirect allow list.
   static const authRedirect = 'com.sparkingasia.duebook://login-callback';
 
+  /// Web page where the password reset email lands to set a new password.
+  /// The app itself has no such screen. Builds against the dev project add
+  /// env=dev so the page talks to dev.
+  static String get passwordResetPage =>
+      'https://duebook.sparkingasia.com/reset-password.html'
+      '${supabaseUrl.contains('jepcsftdjejjzhfjnavy') ? '?env=dev' : ''}';
+
   /// True when a real backend is configured. Otherwise the app runs in
   /// preview mode with in memory data, which is what the web preview uses.
   static bool get isConfigured =>

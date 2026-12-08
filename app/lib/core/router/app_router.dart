@@ -64,7 +64,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (user.isLoading) return null;
       if (user.value == null) return here == '/auth' ? null : '/auth';
       // The local test login on this computer has no PIN to type.
-      if (!ref.read(devAutoSignInProvider)) {
+      // Nor does someone who chose not to use a PIN.
+      if (!ref.read(devAutoSignInProvider) && !settings.pinOff) {
         if (!lock.pinSet) return here == '/set-pin' ? null : '/set-pin';
         if (lock.locked) return here == '/lock' ? null : '/lock';
       }
@@ -227,10 +228,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ItemsReportScreen(spaceId: st.pathParameters['sid']!),
           ),
         ],
-      ),
-      GoRoute(
-        path: '/change-pin',
-        builder: (context, _) => SetPinScreen(onDone: () => context.pop()),
       ),
     ],
   );

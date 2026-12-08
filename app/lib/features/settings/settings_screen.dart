@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/offline/offline_sync.dart';
 import '../../core/config/app_config.dart';
@@ -12,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_repository.dart';
+import '../lock/set_pin_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -86,40 +86,53 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             children: [
               SwitchListTile(
-                title: Text(l.settingsBiometric),
-                value: s.biometricEnabled,
-                onChanged: n.setBiometric,
+                key: const Key('pin-switch'),
+                title: Text(l.settingsUsePin),
+                subtitle: Text(l.settingsUsePinHint),
+                value: !s.pinOff,
+                // Turning it on opens Set PIN over Settings; the PIN is in
+                // use only once saved, and Back leaves it off.
+                onChanged: (on) =>
+                    on ? _turnPinOn(context, ref) : _turnPinOff(context, ref),
               ),
-              const Divider(height: 1),
-              ListTile(
-                title: Text(l.settingsAutoLock),
-                trailing: DropdownButton<int>(
-                  value: s.autoLockSeconds,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    DropdownMenuItem(
-                      value: 0,
-                      child: Text(l.autoLockImmediately),
-                    ),
-                    DropdownMenuItem(
-                      value: 60,
-                      child: Text(l.autoLockOneMinute),
-                    ),
-                    DropdownMenuItem(
-                      value: 300,
-                      child: Text(l.autoLockFiveMinutes),
-                    ),
-                    DropdownMenuItem(value: -1, child: Text(l.autoLockNever)),
-                  ],
-                  onChanged: (v) => v == null ? null : n.setAutoLock(v),
+              if (!s.pinOff) ...[
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: Text(l.settingsBiometric),
+                  value: s.biometricEnabled,
+                  onChanged: n.setBiometric,
                 ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                title: Text(l.settingsChangePin),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/change-pin'),
-              ),
+                const Divider(height: 1),
+                ListTile(
+                  title: Text(l.settingsAutoLock),
+                  trailing: DropdownButton<int>(
+                    value: s.autoLockSeconds,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      DropdownMenuItem(
+                        value: 0,
+                        child: Text(l.autoLockImmediately),
+                      ),
+                      DropdownMenuItem(
+                        value: 60,
+                        child: Text(l.autoLockOneMinute),
+                      ),
+                      DropdownMenuItem(
+                        value: 300,
+                        child: Text(l.autoLockFiveMinutes),
+                      ),
+                      DropdownMenuItem(value: -1, child: Text(l.autoLockNever)),
+                    ],
+                    onChanged: (v) => v == null ? null : n.setAutoLock(v),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  title: Text(l.settingsChangePin),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openSetPin(context),
+                ),
+              ],
             ],
           ),
         ),
@@ -192,13 +205,51 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     if (yes != true) return;
+    await signOutAndForget(ref);
+  }
+
+  /// Set PIN as a plain page over Settings. A router page would be rebuilt
+  /// from scratch when the PIN is saved (the lock state changes) and never
+  /// close.
+  Future<void> _openSetPin(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (ctx) => SetPinScreen(onDone: () => Navigator.of(ctx).pop()),
+    ),
+  );
+
+  Future<void> _turnPinOn(BuildContext context, WidgetRef ref) async {
+    final settings = ref.read(appSettingsProvider.notifier);
+    final pin = ref.read(pinStoreProvider);
+    await _openSetPin(context);
+    // Changed only after Set PIN has closed, so the router leaves it alone.
+    if (await pin.isSet) await settings.setPinOff(false);
+  }
+
+  Future<void> _turnPinOff(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.pinOffTitle),
+        content: Text(l.pinOffBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('pin-off-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.pinOffConfirm),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    // Settings first, so the router does not ask for a new PIN.
+    await ref.read(appSettingsProvider.notifier).setPinOff(true);
     await ref.read(pinStoreProvider).clear();
-    await ref.read(appSettingsProvider.notifier).resetSecurity();
     await ref.read(appLockProvider.notifier).pinWasCleared();
-    await ref.read(pushServiceProvider).signedOut();
-    await ref.read(authRepositoryProvider).signOut();
-    // The next person on this phone must not see this person's saved data.
-    await ref.read(offlineSyncProvider).clearAll();
   }
 
   Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
@@ -245,24 +296,53 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
     );
+    // Read everything now: once the login ends, the router leaves this
+    // screen and its ref can no longer be used.
+    final auth = ref.read(authRepositoryProvider);
+    final push = ref.read(pushServiceProvider);
     try {
       // Stop pushes to this phone while the login still works.
       try {
-        await ref.read(pushServiceProvider).signedOut();
+        await push.signedOut();
       } catch (_) {}
-      await ref.read(authRepositoryProvider).deleteAccount();
+      await auth.deleteAccount();
     } on AuthFailure {
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(l.errorGeneric)));
       return;
     }
+    // Close the progress box while this screen is still there. Signing out
+    // first would change the screen under it and this pop would then remove
+    // the sign in screen, leaving a blank page.
     navigator.pop();
-    await ref.read(pinStoreProvider).clear();
-    await ref.read(appSettingsProvider.notifier).resetSecurity();
-    await ref.read(appLockProvider.notifier).pinWasCleared();
-    await ref.read(offlineSyncProvider).clearAll();
     messenger.showSnackBar(SnackBar(content: Text(l.deleteAccountDone)));
+    await signOutAndForget(ref, pushDone: true);
   }
+}
+
+/// Ends the login and removes this person's PIN, security choices and saved
+/// offline data from the phone. Everything is read from [ref] before the
+/// sign out, because the screen that owns [ref] goes away with the login.
+Future<void> signOutAndForget(WidgetRef ref, {bool pushDone = false}) async {
+  final auth = ref.read(authRepositoryProvider);
+  final push = ref.read(pushServiceProvider);
+  final pin = ref.read(pinStoreProvider);
+  final settings = ref.read(appSettingsProvider.notifier);
+  final lock = ref.read(appLockProvider.notifier);
+  final offline = ref.read(offlineSyncProvider);
+  if (!pushDone) {
+    try {
+      await push.signedOut();
+    } catch (_) {}
+  }
+  try {
+    await auth.signOut();
+  } catch (_) {}
+  await pin.clear();
+  await settings.resetSecurity();
+  await lock.pinWasCleared();
+  // The next person on this phone must not see this person's saved data.
+  await offline.clearAll();
 }
 
 /// Shown to someone who joined with only a name: connect Google so the

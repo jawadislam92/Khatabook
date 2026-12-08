@@ -6,14 +6,13 @@ import 'package:local_auth/local_auth.dart';
 
 import '../../core/security/app_lock.dart';
 import '../../core/security/pin_store.dart';
-import '../../core/push/push_service.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/brand_header.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/pin_dots.dart';
 import '../../l10n/app_localizations.dart';
-import '../auth/auth_repository.dart';
+import '../settings/settings_screen.dart' show signOutAndForget;
 
 class LockScreen extends ConsumerStatefulWidget {
   const LockScreen({super.key});
@@ -133,11 +132,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       ),
     );
     if (yes != true) return;
-    await ref.read(pinStoreProvider).clear();
-    await ref.read(appSettingsProvider.notifier).resetSecurity();
-    await ref.read(appLockProvider.notifier).pinWasCleared();
-    await ref.read(pushServiceProvider).signedOut();
-    await ref.read(authRepositoryProvider).signOut();
+    await signOutAndForget(ref);
   }
 
   @override

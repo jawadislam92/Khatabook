@@ -239,6 +239,9 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                       ChoiceChip(
                         key: const Key('for-home'),
                         avatar: const Icon(Icons.home_outlined, size: 18),
+                        // The colour shows it is picked; a tick would sit on
+                        // top of the house icon.
+                        showCheckmark: false,
                         label: Text(l.kharchaHome),
                         selected: forHouse,
                         onSelected: (_) => setState(() => _partyId = null),
@@ -473,7 +476,11 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
 
   Future<void> _save() async {
     final l = AppLocalizations.of(context);
-    final item = _item.text.trim();
+    final typed = _item.text.trim();
+    // A picked type is enough to say what it was, so the note is optional.
+    final item = typed.isNotEmpty || _kind == null
+        ? typed
+        : kindLabel(l, _kind);
     if (item.isEmpty && _partyId == null) {
       setState(() => _showItemError = true);
       return;

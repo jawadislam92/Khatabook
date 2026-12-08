@@ -24,7 +24,15 @@ class AppUpdate {
 abstract class UpdateSource {
   Future<int> currentBuild();
   Future<AppUpdate?> latest();
+
+  /// True when Google Play installed this copy. Play signs the app with
+  /// its own key, so the website APK cannot install over it; Play gives
+  /// those people their updates instead.
+  Future<bool> installedFromPlay();
 }
+
+/// The package name of the Play Store app, as Android reports the installer.
+const playStoreInstaller = 'com.android.vending';
 
 class WebsiteUpdateSource implements UpdateSource {
   static const url = 'https://duebook.sparkingasia.com/version.json';
@@ -32,6 +40,10 @@ class WebsiteUpdateSource implements UpdateSource {
   @override
   Future<int> currentBuild() async =>
       int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
+
+  @override
+  Future<bool> installedFromPlay() async =>
+      (await PackageInfo.fromPlatform()).installerStore == playStoreInstaller;
 
   @override
   Future<AppUpdate?> latest() async {
@@ -54,11 +66,13 @@ final updateSourceProvider = Provider<UpdateSource>(
 );
 
 /// The update to offer, or null. Only Android installs APKs from the
-/// website; anywhere else, and on any failure, it stays quiet.
+/// website, and only copies that did not come from Play; anywhere else,
+/// and on any failure, it stays quiet.
 final availableUpdateProvider = FutureProvider<AppUpdate?>((ref) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
   try {
     final source = ref.watch(updateSourceProvider);
+    if (await source.installedFromPlay()) return null;
     final latest = await source.latest();
     if (latest == null) return null;
     return latest.build > await source.currentBuild() ? latest : null;

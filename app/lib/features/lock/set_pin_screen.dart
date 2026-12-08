@@ -112,20 +112,22 @@ class _SetPinScreenState extends ConsumerState<SetPinScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: widget.onDone == null ? null : AppBar(),
-      body: Column(
-        children: [
-          BrandHeader(
-            title: _confirming ? l.confirmPinTitle : l.setPinTitle,
-            subtitle: _confirming ? l.confirmPinBody : l.setPinBody,
-            gradient: Tokens.violetGradient,
-            icon: Icons.pin_rounded,
-          ),
-          Expanded(
-            child: Padding(
+      // Scrolls on short phones and with big text, instead of cutting off
+      // the buttons at the bottom.
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            BrandHeader(
+              title: _confirming ? l.confirmPinTitle : l.setPinTitle,
+              subtitle: _confirming ? l.confirmPinBody : l.setPinBody,
+              gradient: Tokens.violetGradient,
+              icon: Icons.pin_rounded,
+            ),
+            Padding(
               padding: const EdgeInsets.all(Tokens.s4),
               child: Column(
                 children: [
-                  const SizedBox(height: Tokens.s5),
+                  const SizedBox(height: Tokens.s4),
                   PinDots(filled: _current.length, error: _error != null),
                   const SizedBox(height: Tokens.s3),
                   SizedBox(
@@ -141,18 +143,27 @@ class _SetPinScreenState extends ConsumerState<SetPinScreen> {
                             ),
                           ),
                   ),
-                  const Spacer(),
                   NumberPad(onDigit: _digit, onBackspace: _back),
                   const SizedBox(height: Tokens.s4),
                   FilledButton(
                     onPressed: _current.length >= 4 ? _next : null,
                     child: Text(l.continueLabel),
                   ),
+                  // First sign in only: the PIN can be skipped, and turned
+                  // on later in Settings.
+                  if (widget.onDone == null)
+                    TextButton(
+                      key: const Key('skip-pin'),
+                      onPressed: () => ref
+                          .read(appSettingsProvider.notifier)
+                          .setPinOff(true),
+                      child: Text(l.pinSkip),
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,6 +1,6 @@
 {
-  "build": 16,
-  "version": "1.6.1",
+  "build": 18,
+  "version": "1.6.2",
   "apk": "https://duebook.sparkingasia.com/duebook.apk",
-  "notes": "New: one family book. Money out and Money in on one screen, for the house or a person, with types and invoice photos. You can now delete your account from Settings."
+  "notes": "Fixed: Continue with Google and Forgot password work, Delete account no longer shows a blank screen, Change PIN works. New: you can choose not to use a PIN (Settings > Lock with a PIN)."
 }

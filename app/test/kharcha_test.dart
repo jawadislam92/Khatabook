@@ -302,6 +302,20 @@ void main() {
     expect(find.text('Write what it was'), findsOneWidget);
   });
 
+  testWidgets('a picked type is enough, the note can stay empty', (
+    tester,
+  ) async {
+    await _home(tester);
+    await tester.tap(find.byKey(const Key('money-out')));
+    await tester.pumpAndSettle();
+    await _type(tester, '1000');
+    await _show(tester, find.text('Grocery'));
+    await tester.tap(find.text('Grocery'));
+    await _save(tester);
+    expect(find.text('Write what it was'), findsNothing);
+    expect(_leftText(tester), '74,900');
+  });
+
   testWidgets('paisa aaya for the house raises what is left', (tester) async {
     await _home(tester);
     await tester.tap(find.byKey(const Key('money-in')));

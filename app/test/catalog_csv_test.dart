@@ -25,11 +25,14 @@ const _cam = CatalogItem(
 String _text(List<int> bytes) => utf8.decode(bytes);
 
 class _Updates implements UpdateSource {
-  _Updates(this.mine, this.online);
+  _Updates(this.mine, this.online, {this.fromPlay = false});
   final int mine;
   final int online;
+  final bool fromPlay;
   @override
   Future<int> currentBuild() async => mine;
+  @override
+  Future<bool> installedFromPlay() async => fromPlay;
   @override
   Future<AppUpdate?> latest() async => AppUpdate(
     build: online,
@@ -145,6 +148,20 @@ void main() {
         tester,
         const Scaffold(body: UpdateBanner()),
         overrides: [updateSourceProvider.overrideWithValue(_Updates(3, 3))],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('A new version is ready'), findsNothing);
+    });
+
+    testWidgets('stays hidden for a copy installed from Play', (tester) async {
+      await pumpScreen(
+        tester,
+        const Scaffold(body: UpdateBanner()),
+        overrides: [
+          updateSourceProvider.overrideWithValue(
+            _Updates(2, 3, fromPlay: true),
+          ),
+        ],
       );
       await tester.pumpAndSettle();
       expect(find.text('A new version is ready'), findsNothing);

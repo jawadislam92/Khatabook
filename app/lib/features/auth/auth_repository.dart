@@ -48,6 +48,14 @@ enum AuthFailureKind {
   unknown,
 }
 
+/// True only when the person closed Google's account picker themselves.
+/// Android reports Google's own refusals (such as "[16] Account reauth
+/// failed" when the app's signing key is not registered) as a cancel too,
+/// but with a bracketed Google status code in the description.
+bool googleCancelledByPerson(GoogleSignInException e) =>
+    e.code == GoogleSignInExceptionCode.canceled &&
+    !RegExp(r'\[\d+\]').hasMatch(e.description ?? '');
+
 /// Outcome of sign up: either signed in right away or waiting on email confirmation.
 enum SignUpOutcome { signedIn, confirmEmail }
 
@@ -73,7 +81,7 @@ abstract class AuthRepository {
   Future<void> signOut();
 
   /// Deletes the account on the server for good (books only this person
-  /// uses, name, phone, sign in), then signs out on this phone.
+  /// uses, name, phone, sign in). The caller signs out on this phone after.
   Future<void> deleteAccount();
 
   /// Whether this repository talks to a real server.
@@ -175,12 +183,16 @@ class SupabaseAuthRepository implements AuthRepository {
       if (token == null) throw const AuthFailure(AuthFailureKind.unknown);
       return token;
     } on GoogleSignInException catch (e) {
-      throw AuthFailure(
-        e.code == GoogleSignInExceptionCode.canceled
-            ? AuthFailureKind.cancelled
-            : AuthFailureKind.unknown,
+      if (googleCancelledByPerson(e)) {
+        throw AuthFailure(AuthFailureKind.cancelled, '${e.description}');
+      }
+      // Google refused this copy of the app (for example a signing key it
+      // does not know yet). The browser page does not depend on the key.
+      debugPrint(
+        'Google sign in fell back to the browser: '
         '${e.code} ${e.description}',
       );
+      return null;
     }
   }
 
@@ -258,10 +270,20 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> sendPasswordReset(String email) async {
     try {
-      await _client.auth.resetPasswordForEmail(
-        email.trim(),
-        redirectTo: AppConfig.authRedirect,
+      // The implicit flow puts the login in the link itself, so the web page
+      // can open it on any phone or computer. The app's own client uses PKCE,
+      // whose link only works back inside the app that asked.
+      final gotrue = sb.GoTrueClient(
+        url: '${AppConfig.supabaseUrl}/auth/v1',
+        headers: {'apikey': AppConfig.supabaseAnonKey},
+        flowType: sb.AuthFlowType.implicit,
       );
+      await gotrue.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: AppConfig.passwordResetPage,
+      );
+    } on sb.AuthException catch (e) {
+      throw AuthFailure(AuthFailureKind.unknown, e.message);
     } catch (e) {
       throw AuthFailure(AuthFailureKind.network, '$e');
     }
@@ -293,10 +315,8 @@ class SupabaseAuthRepository implements AuthRepository {
     } catch (e) {
       throw AuthFailure(AuthFailureKind.network, '$e');
     }
-    // The server has already closed the login; clear it here too.
-    try {
-      await signOut();
-    } catch (_) {}
+    // The server has closed the login. The screen signs out here too once it
+    // has closed its progress box.
   }
 }
 
@@ -396,7 +416,6 @@ class PreviewAuthRepository implements AuthRepository {
   @override
   Future<void> deleteAccount() async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    _set(null);
   }
 }
 
