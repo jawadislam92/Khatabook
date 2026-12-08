@@ -37,3 +37,21 @@ verify_jwt = false
 # Called from the app with the person's own token; the gateway checks it.
 [functions.delete_account]
 verify_jwt = true
+
+# Rozbook email wording (English and Urdu). The hosted projects need the
+# same subject and HTML pasted in Authentication > Emails > Templates.
+[auth.email.template.confirmation]
+subject = "Confirm your Rozbook email"
+content_path = "./supabase/templates/confirm_signup.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Rozbook password"
+content_path = "./supabase/templates/reset_password.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new Rozbook email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.magic_link]
+subject = "Your Rozbook sign in link"
+content_path = "./supabase/templates/magic_link.html"
