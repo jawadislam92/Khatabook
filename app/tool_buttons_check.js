@@ -25,6 +25,20 @@ const SKIP = new RegExp([
   'lock with a pin', 'fingerprint', 'big and simple', '^english$', 'اردو', '^back$', 'show menu$',
   'سائن آؤٹ', 'ڈیلیٹ', 'حذف', 'ہٹائیں', 'شیئر', 'واٹس ایپ', 'بھیجیں', 'واپس',
 ].join('|'), 'i');
+// The same actions in Urdu: every Urdu string whose English text is skipped.
+const SKIP_UR = (() => {
+  const en = JSON.parse(fs.readFileSync(__dirname + '/lib/l10n/app_en.arb', 'utf8'));
+  const ur = JSON.parse(fs.readFileSync(__dirname + '/lib/l10n/app_ur.arb', 'utf8'));
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const words = [];
+  for (const k of Object.keys(en)) {
+    if (k.startsWith('@') || typeof en[k] !== 'string' || typeof ur[k] !== 'string') continue;
+    if (en[k].length > 60 || en[k].includes('{')) continue;
+    if (SKIP.test(en[k].trim())) words.push(esc(ur[k].trim()));
+  }
+  return words.length ? new RegExp(words.join('|')) : /$^/;
+})();
+const skipped = (label) => SKIP.test(label) || SKIP_UR.test(label);
 const ERROR_TEXT = /Something went wrong|کچھ غلط ہو گیا/;
 const BTN_ROLES = ['button', 'checkbox', 'switch', 'radio', 'tab', 'menuitem', 'link', 'menuitemradio', 'option'];
 
@@ -170,7 +184,7 @@ async function escapeAll(page) {
     log(`SCREEN ${name}  (${list.length} buttons)`);
     const prefixCount = {};
     for (const b of list) {
-      if (SKIP.test(b.label)) { log('   skip', JSON.stringify(b.label)); continue; }
+      if (skipped(b.label)) { log('   skip', JSON.stringify(b.label)); continue; }
       const pre = stripVar(b.label);
       prefixCount[pre] = (prefixCount[pre] || 0) + 1;
       if (prefixCount[pre] > 2) continue; // long lists: the first two rows are enough

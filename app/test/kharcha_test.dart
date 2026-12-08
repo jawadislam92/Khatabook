@@ -326,6 +326,24 @@ void main() {
     expect(_leftText(tester), '77,900');
   });
 
+  testWidgets('the out/in switch turns Money out into Money in', (
+    tester,
+  ) async {
+    await _home(tester);
+    await tester.tap(find.byKey(const Key('money-out')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dir-in')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Money in')),
+      findsOneWidget,
+    );
+    await _type(tester, '2000');
+    await tester.enterText(find.byKey(const Key('kharcha-item')), 'From Abbu');
+    await _save(tester);
+    expect(_leftText(tester), '77,900');
+  });
+
   testWidgets('over the budget shows in red', (tester) async {
     final repo = PreviewKharchaRepository();
     await repo.setBudget('f', 1000000);
