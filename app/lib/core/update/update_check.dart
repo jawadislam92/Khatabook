@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -81,6 +82,85 @@ final availableUpdateProvider = FutureProvider<AppUpdate?>((ref) async {
   }
 });
 
+const _play = MethodChannel('rozbook/play');
+final _playInstall = FutureProvider<bool>(
+  (ref) async =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      await ref.watch(updateSourceProvider).installedFromPlay(),
+);
+
+class _PlayBanner extends StatefulWidget {
+  const _PlayBanner();
+  @override
+  State<_PlayBanner> createState() => _PlayBannerState();
+}
+
+class _PlayBannerState extends State<_PlayBanner> {
+  String status = 'none';
+  bool pending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _play.setMethodCallHandler((call) async {
+      if (mounted && call.method == 'state') {
+        setState(() => status = call.arguments as String);
+      }
+    });
+    _run('check');
+  }
+
+  @override
+  void dispose() {
+    _play.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  Future<void> _run(String action) async {
+    if (pending) return;
+    pending = true;
+    try {
+      final next = await _play.invokeMethod<String>(action);
+      if (mounted) setState(() => status = next ?? 'none');
+    } catch (_) {
+      if (mounted && action != 'check') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)),
+        );
+      }
+    } finally {
+      pending = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'none') return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final ur = Localizations.localeOf(context).languageCode == 'ur';
+    final ready = status == 'ready';
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.system_update),
+        title: Text(
+          status == 'busy'
+              ? (ur ? 'اپ ڈیٹ ڈاؤن لوڈ ہو رہی ہے' : 'Downloading update…')
+              : l.updateReady,
+        ),
+        trailing: status == 'busy'
+            ? null
+            : TextButton(
+                onPressed: () => _run(ready ? 'complete' : 'start'),
+                child: Text(
+                  ready ? (ur ? 'دوبارہ شروع کریں' : 'Restart') : l.updateNow,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
 /// "A new version is ready" with an Update button. Shows nothing when
 /// there is no newer build.
 class UpdateBanner extends ConsumerWidget {
@@ -88,6 +168,7 @@ class UpdateBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(_playInstall).value == true) return const _PlayBanner();
     final update = ref.watch(availableUpdateProvider).value;
     if (update == null) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);

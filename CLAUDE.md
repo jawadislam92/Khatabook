@@ -2,6 +2,10 @@
 
 Read `docs/HANDOFF.md` first. It holds the full state of the project, the environments, what is live, what is pending, and how to build and test. `docs/CHAT_LOG.md` is the condensed record of the conversation that produced this repository.
 
+The Codex handoff covers Rozbook voice entry, the VPS AI services, Android releases, and remaining tests.
+
+@./codex.md
+
 ## What this is
 A Flutter app with a Supabase backend. Family and personal ledgers (khatabook) with a simple mode for elders, shared groups, and a business workspace for a CCTV and solar installer: jobs with team alerts, items used, invoice on the spot, unpaid invoices becoming customer udhaar. English and Urdu. Package `com.sparkingasia.duebook`.
 

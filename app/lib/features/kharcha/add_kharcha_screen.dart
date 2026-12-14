@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,8 @@ import 'kharcha_models.dart';
 import 'kharcha_repository.dart';
 import 'kind_widgets.dart';
 import 'receipt_widgets.dart';
+import 'voice_dialog.dart';
+import 'voice_parser.dart';
 
 /// The one Add screen of a family book: money out or money in. For the house
 /// it goes in the kharcha book against the budget. For a person it is an entry
@@ -29,9 +32,11 @@ class AddKharchaScreen extends ConsumerStatefulWidget {
     this.isIn = false,
     this.existing,
     this.partyId,
+    this.openVoice = false,
   });
   final String spaceId;
   final bool isIn;
+  final bool openVoice;
 
   /// Opens with this person chosen instead of the house.
   final String? partyId;
@@ -63,10 +68,50 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
   bool _showItemError = false;
 
   bool get _isIn => _in;
+  final _remaining = <VoiceEntry>[];
+  int _count = 0;
+  bool _transfer = false;
+
+  Future<void> _voice() async {
+    FocusScope.of(context).unfocus();
+    final batch = await showDialog<List<VoiceEntry>>(
+      context: context,
+      builder: (_) => VoiceDialog(moneyIn: _in),
+    );
+    if (!mounted || batch == null || batch.isEmpty) return;
+    _count = batch.length;
+    _remaining.addAll(batch);
+    _advance();
+  }
+
+  void _advance() {
+    final draft = _remaining.removeAt(0);
+    final kinds = ref.read(kharchaKindsProvider(widget.spaceId)).value;
+    setState(() {
+      _partyId = null;
+      _transfer = draft.transfer;
+      _in = draft.isIn;
+      _date = draft.date;
+      _typed = typedFromPaisa(draft.paisa);
+      _item.text = draft.transfer ? '' : draft.item;
+      _kind = kinds?.any((k) => k.name == draft.kind) == true
+          ? draft.kind
+          : null;
+      _receipt = null;
+      _saving = false;
+      _showItemError = false;
+      _padOpen = false;
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    if (widget.openVoice && widget.existing == null && widget.partyId == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _voice();
+      });
+    }
     final e = widget.existing;
     if (e != null) {
       _typed = typedFromPaisa(e.amountPaisa);
@@ -128,6 +173,26 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          if (!editing &&
+              forHouse &&
+              !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android &&
+              _count == 0)
+            IconButton(
+              key: const Key('kharcha-voice'),
+              tooltip: lang == 'ur' ? 'بول کر لکھیں' : 'Voice entry',
+              icon: const Icon(Icons.mic),
+              onPressed: _saving || _receipt != null ? null : _voice,
+            ),
+          if (_count > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: Text('${_count - _remaining.length} / $_count'),
+              ),
+            ),
+        ],
         title: Text(
           editing ? l.kharchaEdit : (_isIn ? l.kharchaMoneyIn : l.moneyOut),
         ),
@@ -224,7 +289,14 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                   ),
                 ),
                 const SizedBox(height: Tokens.s4),
-                if (!editing) ...[
+                if (!editing && (_count == 0 || _transfer)) ...[
+                  if (_transfer)
+                    Text(
+                      lang == 'ur'
+                          ? 'صحیح شخص خود منتخب کریں'
+                          : 'Select the correct person to continue',
+                      style: text.titleMedium,
+                    ),
                   Text(
                     _isIn ? l.kharchaFromWhom : l.kharchaFor,
                     style: text.labelLarge?.copyWith(
@@ -236,16 +308,17 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     spacing: Tokens.s2,
                     runSpacing: Tokens.s2,
                     children: [
-                      ChoiceChip(
-                        key: const Key('for-home'),
-                        avatar: const Icon(Icons.home_outlined, size: 18),
-                        // The colour shows it is picked; a tick would sit on
-                        // top of the house icon.
-                        showCheckmark: false,
-                        label: Text(l.kharchaHome),
-                        selected: forHouse,
-                        onSelected: (_) => setState(() => _partyId = null),
-                      ),
+                      if (!_transfer)
+                        ChoiceChip(
+                          key: const Key('for-home'),
+                          avatar: const Icon(Icons.home_outlined, size: 18),
+                          // The colour shows it is picked; a tick would sit on
+                          // top of the house icon.
+                          showCheckmark: false,
+                          label: Text(l.kharchaHome),
+                          selected: forHouse,
+                          onSelected: (_) => setState(() => _partyId = null),
+                        ),
                       for (final p in people)
                         ChoiceChip(
                           label: Text(p.name),
@@ -397,8 +470,17 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                           backgroundColor: _color,
                           minimumSize: const Size.fromHeight(52),
                         ),
-                        onPressed: _paisa > 0 && !_saving ? _save : null,
-                        child: Text(l.save),
+                        onPressed:
+                            _paisa > 0 &&
+                                !_saving &&
+                                (!_transfer || person != null)
+                            ? _save
+                            : null,
+                        child: Text(
+                          _transfer && person != null
+                              ? '${l.save} · ${person.name}'
+                              : l.save,
+                        ),
                       ),
                     ),
                   ],
@@ -475,6 +557,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
   }
 
   Future<void> _save() async {
+    if (_transfer && _partyId == null) return;
     final l = AppLocalizations.of(context);
     final typed = _item.text.trim();
     // A picked type is enough to say what it was, so the note is optional.
@@ -537,12 +620,20 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
             if (!mounted) return;
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(l.receiptUploadFailed)));
-            context.pop();
+            if (_remaining.isNotEmpty) {
+              _advance();
+            } else {
+              context.pop();
+            }
             return;
           }
         }
       }
       if (!mounted) return;
+      if (_remaining.isNotEmpty) {
+        _advance();
+        return;
+      }
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.saved)));
       context.pop();

@@ -6,6 +6,7 @@ import 'package:duebook/core/update/update_check.dart';
 import 'package:duebook/features/jobs/catalog_csv.dart';
 import 'package:duebook/features/jobs/jobs_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/pump_app.dart';
@@ -42,6 +43,41 @@ class _Updates implements UpdateSource {
 }
 
 void main() {
+  testWidgets('Play installs use flexible updates and explicit restart', (
+    tester,
+  ) async {
+    const channel = MethodChannel('rozbook/play');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return call.method == 'check' ? 'available' : 'busy';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await pumpScreen(
+      tester,
+      const Scaffold(body: UpdateBanner()),
+      overrides: [
+        updateSourceProvider.overrideWithValue(
+          _Updates(18, 20, fromPlay: true),
+        ),
+      ],
+    );
+    await tester.tap(find.byType(TextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Downloading update…'), findsOneWidget);
+    await messenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('state', 'ready'),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restart'));
+    await tester.pumpAndSettle();
+    expect(calls, ['check', 'start', 'complete']);
+  });
   test('export then import of the same file changes nothing new', () {
     final bytes = catalogCsv([_cam], includeCost: true);
     expect(bytes.take(3), [

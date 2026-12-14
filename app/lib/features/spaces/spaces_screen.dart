@@ -1,6 +1,7 @@
 import '../jobs/alerts_bell.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -51,6 +52,14 @@ class SpacesScreen extends ConsumerWidget {
         slivers: [
           SliverToBoxAdapter(
             child: _Hero(
+              books: (spaces.value ?? const <Space>[])
+                  .where(
+                    (s) =>
+                        s.kind == SpaceKind.group &&
+                        !s.businessEnabled &&
+                        s.myRole != MemberRole.viewer,
+                  )
+                  .toList(),
               greeting: l.greeting(user?.displayName ?? ''),
               date: today,
               onSettings: () => context.push('/settings'),
@@ -156,6 +165,7 @@ class SpacesScreen extends ConsumerWidget {
 
 class _Hero extends StatelessWidget {
   const _Hero({
+    required this.books,
     required this.greeting,
     required this.date,
     required this.onSettings,
@@ -164,6 +174,7 @@ class _Hero extends StatelessWidget {
     required this.notificationsLabel,
   });
   final String greeting;
+  final List<Space> books;
   final String date;
   final VoidCallback onSettings;
   final VoidCallback onNotifications;
@@ -216,6 +227,50 @@ class _Hero extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      if (!kIsWeb &&
+                          defaultTargetPlatform == TargetPlatform.android &&
+                          books.isNotEmpty)
+                        IconButton(
+                          tooltip:
+                              Localizations.localeOf(context).languageCode ==
+                                  'ur'
+                              ? 'بول کر لکھیں'
+                              : 'Voice entry',
+                          icon: const Icon(
+                            Icons.mic,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                          onPressed: () async {
+                            final book = books.length == 1
+                                ? books.single
+                                : await showModalBottomSheet<Space>(
+                                    context: context,
+                                    useSafeArea: true,
+                                    builder: (ctx) => SafeArea(
+                                      child: ListView(
+                                        shrinkWrap: true,
+                                        children: [
+                                          for (final b in books)
+                                            ListTile(
+                                              leading: const Icon(
+                                                Icons.book_outlined,
+                                              ),
+                                              title: Text(b.name),
+                                              onTap: () =>
+                                                  Navigator.pop(ctx, b),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                            if (context.mounted && book != null) {
+                              context.push(
+                                '/space/${book.id}/kharcha/add?voice=1',
+                              );
+                            }
+                          },
+                        ),
                       const AlertsBell(color: Colors.white, size: 28),
                       IconButton(
                         tooltip: settingsLabel,

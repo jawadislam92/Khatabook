@@ -8,7 +8,8 @@ plugins {
     id("com.google.gms.google-services") version "4.5.0" apply false
 }
 
-if (file("google-services.json").exists()) {
+val voiceTest = System.getenv("ROZBOOK_VOICE_TEST") == "1"
+if (!voiceTest && file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -34,6 +35,9 @@ android {
 
     defaultConfig {
         applicationId = "com.sparkingasia.duebook"
+        if (voiceTest) applicationIdSuffix = ".voicetest"
+        manifestPlaceholders["appLabel"] = if (voiceTest) "Rozbook Voice" else "Rozbook"
+        manifestPlaceholders["inviteHost"] = if (voiceTest) "voice.invalid" else "duebook.sparkingasia.com"
         // Android 6 and up. Needed for the biometric prompt and encrypted storage.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
@@ -75,4 +79,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
 }

@@ -12,6 +12,7 @@ import 'package:duebook/features/ledger/ledger_repository.dart';
 import 'package:duebook/features/ledger/space_home_screen.dart';
 import 'package:duebook/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -138,6 +139,89 @@ String _leftText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('kharcha-left')).first).data!;
 
 void main() {
+  testWidgets('a spoken transfer requires explicit person selection', (
+    tester,
+  ) async {
+    await _home(tester);
+    for (final key in ['money-out', 'kharcha-voice']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    await tester.enterText(
+      find.byKey(const Key('voice-text')),
+      'I have given 2000 rupees to Awais Islam',
+    );
+    for (final action in ['Parse', 'Review']) {
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+    FilledButton save() => tester.widget(find.byKey(const Key('kharcha-save')));
+    expect(save().onPressed, isNull);
+    final person = find.widgetWithText(ChoiceChip, 'Ahmed Mamu');
+    await _show(tester, person);
+    await tester.tap(person);
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNotNull);
+  });
+  testWidgets(
+    'Urdu offline microphone produces a draft and cancel discards it',
+    (tester) async {
+      const channel = MethodChannel('rozbook/speech');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      MethodCall? request;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        request = call;
+        return 'آج پانچ سو روپے کا دودھ لیا';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await _home(tester);
+      await tester.tap(find.byKey(const Key('money-out')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kharcha-voice')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اردو'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Speak'));
+      await tester.pumpAndSettle();
+      expect(request?.method, 'listen');
+      expect(request?.arguments, {'locale': 'ur-PK', 'offline': true});
+      expect(find.text('دودھ'), findsOneWidget);
+      expect(find.text('500'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('kharcha-save')))
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+  testWidgets(
+    'voice drafts require separate saves and stay in the house book',
+    (tester) async {
+      await _home(tester);
+      await tester.tap(find.byKey(const Key('money-out')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kharcha-voice')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('voice-text')),
+        '500 milk and 200 tea',
+      );
+      await tester.tap(find.text('Parse'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('milk'), findsOneWidget);
+      await _save(tester);
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.text('tea'), findsOneWidget);
+      await _save(tester);
+      expect(_leftText(tester), '75,200');
+    },
+  );
   test('the month adds up', () {
     final now = DateTime(2026, 12, 5);
     Kharcha k(

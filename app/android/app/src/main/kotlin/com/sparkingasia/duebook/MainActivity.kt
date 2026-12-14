@@ -52,6 +52,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        VoiceInput(this, flutterEngine)
+        PlayUpdates(this, flutterEngine)
         val c = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "duebook/alerts")
         channel = c
         c.setMethodCallHandler { call, result ->

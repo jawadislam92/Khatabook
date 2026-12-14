@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -85,6 +86,18 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
         title: Text(widget.embedded ? l.tabLedger : spaceName),
         automaticallyImplyLeading: !widget.embedded,
         actions: [
+          if (family &&
+              space.myRole != MemberRole.viewer &&
+              !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android)
+            IconButton(
+              icon: const Icon(Icons.mic),
+              tooltip: Localizations.localeOf(context).languageCode == 'ur'
+                  ? 'بول کر لکھیں'
+                  : 'Voice entry',
+              onPressed: () =>
+                  context.push('/space/${widget.spaceId}/kharcha/add?voice=1'),
+            ),
           if (space != null && space.kind == SpaceKind.group) ...[
             IconButton(
               tooltip: l.activity,

@@ -165,6 +165,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'add',
                 builder: (_, st) => AddKharchaScreen(
+                  openVoice: st.uri.queryParameters['voice'] == '1',
                   spaceId: st.pathParameters['sid']!,
                   isIn: st.uri.queryParameters['dir'] == 'in',
                   existing: st.extra is Kharcha ? st.extra! as Kharcha : null,

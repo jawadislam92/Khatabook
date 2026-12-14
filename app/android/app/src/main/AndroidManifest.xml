@@ -1,12 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
 
     <application
-        android:label="Rozbook"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -34,7 +35,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="com.sparkingasia.duebook" android:host="login-callback"/>
+                <data android:scheme="${applicationId}" android:host="login-callback"/>
             </intent-filter>
             <!-- Invite links: https://duebook.sparkingasia.com/join/<code>. Android checks
                  docs/web/.well-known/assetlinks.json on that site, which names the release key. -->
@@ -42,7 +43,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="duebook.sparkingasia.com" android:pathPrefix="/join/"/>
+                <data android:scheme="https" android:host="${inviteHost}" android:pathPrefix="/join/"/>
             </intent-filter>
         </activity>
         <meta-data
@@ -60,6 +61,7 @@
             android:resource="@color/notification_color" />
     </application>
     <queries>
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
