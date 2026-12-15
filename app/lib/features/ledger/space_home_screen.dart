@@ -14,9 +14,11 @@ import '../groups/groups_models.dart';
 import '../groups/groups_repository.dart';
 import '../groups/role_labels.dart';
 import '../kharcha/budget_card.dart';
+import '../kharcha/voice_review_screen.dart';
 import '../spaces/spaces_repository.dart';
 import 'ledger_models.dart';
 import 'ledger_repository.dart';
+import 'home_tour.dart';
 import 'party_form.dart';
 import 'share_actions.dart';
 
@@ -26,9 +28,13 @@ class SpaceHomeScreen extends ConsumerStatefulWidget {
     super.key,
     required this.spaceId,
     this.embedded = false,
+    this.tour = false,
   });
   final String spaceId;
   final bool embedded;
+
+  /// Show the tour even if it was seen before (from Settings).
+  final bool tour;
 
   @override
   ConsumerState<SpaceHomeScreen> createState() => _SpaceHomeScreenState();
@@ -36,12 +42,56 @@ class SpaceHomeScreen extends ConsumerStatefulWidget {
 
 class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   String _query = '';
+
+  /// What the tour lights up: card, money buttons, people buttons, this
+  /// month, then the microphone.
+  final _tour = List.generate(4, (_) => GlobalKey());
+  final _mic = GlobalKey();
+  final _people = GlobalKey();
+  bool _tourStarted = false;
 
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  /// Shows the tour once on the first family home, or when asked from
+  /// Settings. Waits until the card has loaded.
+  void _maybeTour() {
+    if (!mounted || _tourStarted || _tour[0].currentContext == null) return;
+    if (!widget.tour && homeTourDone(ref)) return;
+    _tourStarted = true;
+    markHomeTourDone(ref);
+    final l = AppLocalizations.of(context);
+    showHomeTour(context, [
+      TourStep(_tour[0], l.tourCard),
+      TourStep(_tour[1], l.tourButtons),
+      TourStep(_tour[2], l.tourPeople),
+      TourStep(_mic, l.tourVoice),
+      TourStep(_tour[3], l.tourList),
+    ]);
+  }
+
+  Future<void> _showPeople() async {
+    if (_people.currentContext == null && _scroll.hasClients) {
+      await _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final c = _people.currentContext;
+    if (c != null && c.mounted) {
+      await Scrollable.ensureVisible(
+        c,
+        duration: const Duration(milliseconds: 300),
+      );
+    }
   }
 
   @override
@@ -86,17 +136,19 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
         title: Text(widget.embedded ? l.tabLedger : spaceName),
         automaticallyImplyLeading: !widget.embedded,
         actions: [
-          if (family &&
-              space.myRole != MemberRole.viewer &&
+          if ((family || (widget.embedded && space?.businessEnabled == true)) &&
+              space!.myRole != MemberRole.viewer &&
               !kIsWeb &&
               defaultTargetPlatform == TargetPlatform.android)
             IconButton(
+              key: _mic,
               icon: const Icon(Icons.mic),
               tooltip: Localizations.localeOf(context).languageCode == 'ur'
                   ? 'بول کر لکھیں'
                   : 'Voice entry',
-              onPressed: () =>
-                  context.push('/space/${widget.spaceId}/kharcha/add?voice=1'),
+              onPressed: () => family
+                  ? context.push('/space/${widget.spaceId}/kharcha/add?voice=1')
+                  : startBusinessVoice(context, widget.spaceId),
             ),
           if (space != null && space.kind == SpaceKind.group) ...[
             IconButton(
@@ -165,6 +217,7 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
           ref.invalidate(spaceTotalsProvider(widget.spaceId));
         },
         child: ListView(
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(
             Tokens.s4,
             0,
@@ -182,6 +235,9 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
                 totals: totals,
                 canAdd: space.myRole != MemberRole.viewer,
                 manager: manager,
+                onPeopleTap: _showPeople,
+                tour: _tour,
+                onLoaded: _maybeTour,
               )
             else ...[
               if (!totalsLoad.failed)
@@ -233,6 +289,7 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
             ],
             const SizedBox(height: Tokens.s5),
             Row(
+              key: _people,
               children: [
                 Expanded(
                   child: Text(
@@ -288,12 +345,35 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
                           )
                           .toList();
                 if (list.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(Tokens.s5),
-                    child: Text(
-                      l.noPeopleYet,
-                      textAlign: TextAlign.center,
-                      style: text.bodyLarge,
+                  return Card(
+                    key: const Key('people-empty'),
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(Tokens.s4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l.peopleEmptyHelp, style: text.bodyLarge),
+                          const SizedBox(height: Tokens.s3),
+                          OutlinedButton.icon(
+                            key: const Key('people-empty-add'),
+                            icon: const Icon(Icons.person_add_alt_1_outlined),
+                            label: Text(l.addPerson),
+                            onPressed: () async {
+                              final p = await showPartyForm(
+                                context,
+                                ref,
+                                spaceId: widget.spaceId,
+                              );
+                              if (p != null && context.mounted) {
+                                context.push(
+                                  '/space/${widget.spaceId}/party/${p.id}',
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }

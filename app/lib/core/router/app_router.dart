@@ -85,7 +85,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/spaces', builder: (_, _) => const SpacesScreen()),
       GoRoute(
         path: '/space/:sid',
-        builder: (_, st) => SpaceHomeScreen(spaceId: st.pathParameters['sid']!),
+        builder: (_, st) => SpaceHomeScreen(
+          spaceId: st.pathParameters['sid']!,
+          tour: st.uri.queryParameters['tour'] == '1',
+        ),
         routes: [
           GoRoute(
             path: 'job/new',
@@ -153,6 +156,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   st.uri.queryParameters['dir'] == 'in' ||
                   st.uri.queryParameters['direction'] == 'got',
               partyId: st.uri.queryParameters['party'],
+              personOnly: st.uri.queryParameters['person'] == '1',
             ),
           ),
           GoRoute(
@@ -211,6 +215,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, st) => BusinessHomeScreen(
           spaceId: st.pathParameters['sid']!,
           initialTab: int.tryParse(st.uri.queryParameters['tab'] ?? '') ?? 0,
+          tour: st.uri.queryParameters['tour'] == '1',
         ),
         routes: [
           GoRoute(
@@ -241,10 +246,16 @@ class _Refresh extends ChangeNotifier {
 /// Family books use the one Add screen (money out / in, house or a person).
 /// The business ledger keeps its own "I gave / I got" screen.
 class _AddMoney extends ConsumerWidget {
-  const _AddMoney({required this.spaceId, required this.isIn, this.partyId});
+  const _AddMoney({
+    required this.spaceId,
+    required this.isIn,
+    this.partyId,
+    this.personOnly = false,
+  });
   final String spaceId;
   final bool isIn;
   final String? partyId;
+  final bool personOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -260,6 +271,11 @@ class _AddMoney extends ConsumerWidget {
         partyId: partyId,
       );
     }
-    return AddKharchaScreen(spaceId: spaceId, isIn: isIn, partyId: partyId);
+    return AddKharchaScreen(
+      spaceId: spaceId,
+      isIn: isIn,
+      partyId: partyId,
+      personOnly: personOnly,
+    );
   }
 }

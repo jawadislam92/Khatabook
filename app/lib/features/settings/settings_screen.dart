@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/offline/offline_sync.dart';
 import '../../core/config/app_config.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/screen_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_repository.dart';
 import '../lock/set_pin_screen.dart';
+import '../spaces/spaces_repository.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -23,6 +25,16 @@ class SettingsScreen extends ConsumerWidget {
     final n = ref.read(appSettingsProvider.notifier);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final family = ref
+        .watch(mySpacesProvider)
+        .value
+        ?.where((b) => b.kind == SpaceKind.group && !b.businessEnabled)
+        .firstOrNull;
+    final business = ref
+        .watch(mySpacesProvider)
+        .value
+        ?.where((b) => b.businessEnabled)
+        .firstOrNull;
 
     Widget section(String title, IconData icon, Color color) => Padding(
       padding: const EdgeInsets.fromLTRB(0, Tokens.s5, 0, Tokens.s2),
@@ -78,6 +90,36 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              // The tour is on a family book's home, so it needs one.
+              if (family != null || business != null) ...[
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('walk-me-through'),
+                  leading: const Icon(Icons.tour_outlined),
+                  title: Text(l.walkMeThrough),
+                  subtitle: Text(
+                    family != null ? l.walkMeThroughHelp : business!.name,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(
+                    family != null
+                        ? '/space/${family.id}?tour=1'
+                        : '/business/${business!.id}?tour=1',
+                  ),
+                ),
+                if (family != null && business != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('walk-me-through-business'),
+                    leading: const Icon(Icons.tour_outlined),
+                    title: Text(l.walkMeThrough),
+                    subtitle: Text(business.name),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        context.push('/business/${business.id}?tour=1'),
+                  ),
+                ],
+              ],
             ],
           ),
         ),

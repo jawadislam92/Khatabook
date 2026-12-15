@@ -11,6 +11,7 @@ import 'package:duebook/features/jobs/jobs_repository.dart';
 import 'package:duebook/features/jobs/new_job_screen.dart';
 import 'package:duebook/features/spaces/spaces_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -187,6 +188,70 @@ void main() {
     await _tap(tester, 'Few');
     await _tap(tester, 'Save');
     expect(find.text('Few'), findsOneWidget);
+  });
+
+  testWidgets('Speak a job asks six questions and fills the form', (
+    tester,
+  ) async {
+    _phone(tester);
+    const channel = MethodChannel('rozbook/speech');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'listen') return ['install 4 cameras at the shop'];
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await pumpScreen(tester, const NewJobScreen(spaceId: 'b'));
+    await tester.tap(find.byKey(const Key('job-voice')));
+    await tester.pumpAndSettle();
+    Future<void> answer(String typed) async {
+      await tester.enterText(find.byKey(const Key('job-voice-answer')), typed);
+      await tester.pump();
+    }
+
+    Future<void> next() async {
+      await tester.tap(find.byKey(const Key('job-voice-next')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Who is the customer?'), findsOneWidget);
+    await answer('Khan');
+    await next();
+    expect(find.text('What is the work?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('job-voice-speak')));
+    await tester.pumpAndSettle();
+    expect(find.text('install 4 cameras at the shop'), findsOneWidget);
+    await next();
+    await answer('tomorrow at 11 am');
+    expect(find.byKey(const Key('job-voice-understood')), findsOneWidget);
+    await next();
+    await answer('Bilal');
+    expect(find.text('Understood: Bilal'), findsOneWidget);
+    await next();
+    await tester.tap(find.byKey(const Key('job-voice-skip')));
+    await tester.pumpAndSettle();
+    await answer('pandrah hazaar');
+    expect(find.text('Understood: Rs 15,000'), findsOneWidget);
+    await next();
+    // Back on the form, filled but not saved.
+    expect(find.byKey(const Key('job-voice-check')), findsOneWidget);
+    expect(find.text('install 4 cameras at the shop'), findsOneWidget);
+    expect(find.textContaining('Heard: “Khan”'), findsOneWidget);
+    // The customer is offered, not picked.
+    expect(find.text('Pick a customer'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ActionChip, 'Khan Traders'));
+    await tester.pumpAndSettle();
+    expect(find.text('Khan Traders'), findsOneWidget);
+    final chip = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, 'CCTV install'),
+    );
+    expect(chip.selected, isTrue);
+    await tester.scrollUntilVisible(
+      find.text('15000'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('15000'), findsOneWidget);
   });
 
   testWidgets('a failed load shows the error with a retry', (tester) async {

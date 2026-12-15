@@ -23,11 +23,24 @@ class FamilyBookHeader extends ConsumerWidget {
     required this.totals,
     this.canAdd = true,
     this.manager = false,
+    this.onPeopleTap,
+    this.tour,
+    this.onLoaded,
   });
+
+  /// Called after the card has loaded and been drawn.
+  final VoidCallback? onLoaded;
   final String spaceId;
   final SpaceTotals totals;
   final bool canAdd;
   final bool manager;
+
+  /// Opens the people list when "You will get / give" is tapped.
+  final VoidCallback? onPeopleTap;
+
+  /// Anchors the first-run tour points at, in this order: card, money
+  /// buttons, people buttons, this month.
+  final List<GlobalKey>? tour;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,31 +55,71 @@ class FamilyBookHeader extends ConsumerWidget {
     }
 
     final buttons = canAdd
-        ? Padding(
-            padding: const EdgeInsets.only(top: Tokens.s3),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _BigButton(
-                    key: const Key('money-out'),
-                    label: l.moneyOut,
-                    icon: Icons.north_east_rounded,
-                    color: Tokens.give,
-                    onTap: () => context.push('/space/$spaceId/add?dir=out'),
-                  ),
+        ? Column(
+            children: [
+              Padding(
+                key: tour?[1],
+                padding: const EdgeInsets.only(top: Tokens.s3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _BigButton(
+                        key: const Key('money-out'),
+                        label: l.moneyOut,
+                        icon: Icons.north_east_rounded,
+                        color: Tokens.give,
+                        onTap: () =>
+                            context.push('/space/$spaceId/add?dir=out'),
+                      ),
+                    ),
+                    const SizedBox(width: Tokens.s3),
+                    Expanded(
+                      child: _BigButton(
+                        key: const Key('money-in'),
+                        label: l.kharchaMoneyIn,
+                        icon: Icons.south_west_rounded,
+                        color: Tokens.get,
+                        onTap: () => context.push('/space/$spaceId/add?dir=in'),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: Tokens.s3),
-                Expanded(
-                  child: _BigButton(
-                    key: const Key('money-in'),
-                    label: l.kharchaMoneyIn,
-                    icon: Icons.south_west_rounded,
-                    color: Tokens.get,
-                    onTap: () => context.push('/space/$spaceId/add?dir=in'),
-                  ),
+              ),
+              Padding(
+                key: tour?[2],
+                padding: const EdgeInsets.only(top: Tokens.s3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l.peopleUdhaar,
+                      style: text.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: Tokens.s2),
+                    _PersonButton(
+                      key: const Key('person-gave'),
+                      label: l.gaveToSomeone,
+                      icon: Icons.north_east_rounded,
+                      color: Tokens.give,
+                      onTap: () =>
+                          context.push('/space/$spaceId/add?dir=out&person=1'),
+                    ),
+                    const SizedBox(height: Tokens.s2),
+                    _PersonButton(
+                      key: const Key('person-took'),
+                      label: l.tookFromSomeone,
+                      icon: Icons.south_west_rounded,
+                      color: Tokens.get,
+                      onTap: () =>
+                          context.push('/space/$spaceId/add?dir=in&person=1'),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           )
         : const SizedBox.shrink();
 
@@ -87,13 +140,18 @@ class FamilyBookHeader extends ConsumerWidget {
         ],
       ),
       data: (r) {
+        if (onLoaded != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => onLoaded!());
+        }
         final recent = r.rows.take(5).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             BudgetSummary(
+              key: tour?[0],
               summary: r.summary,
               totals: totals,
+              onPeopleTap: onPeopleTap,
               onTap: () => context.push('/space/$spaceId/kharcha'),
               onSetBudget: manager
                   ? () => context.push('/space/$spaceId/kharcha/settings')
@@ -102,6 +160,7 @@ class FamilyBookHeader extends ConsumerWidget {
             buttons,
             const SizedBox(height: Tokens.s5),
             Row(
+              key: tour?[3],
               children: [
                 Expanded(
                   child: Text(
@@ -179,6 +238,49 @@ class _BigButton extends StatelessWidget {
   }
 }
 
+class _PersonButton extends StatelessWidget {
+  const _PersonButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: color,
+        side: BorderSide(color: color.withValues(alpha: 0.6), width: 1.5),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.s3),
+        alignment: AlignmentDirectional.centerStart,
+      ),
+      onPressed: onTap,
+      child: Row(
+        children: [
+          const Icon(Icons.person_outline, size: 22),
+          const SizedBox(width: Tokens.s1),
+          Icon(icon, size: 18),
+          const SizedBox(width: Tokens.s3),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
+  }
+}
+
 /// The budget numbers and bar, used on the card and at the top of the month.
 class BudgetSummary extends StatelessWidget {
   const BudgetSummary({
@@ -189,7 +291,11 @@ class BudgetSummary extends StatelessWidget {
     this.showMonth = true,
     this.totals,
     this.onSetBudget,
+    this.onPeopleTap,
   });
+
+  /// Tapping "You will get / give" opens the people list.
+  final VoidCallback? onPeopleTap;
   final MonthSummary summary;
   final bool showMonth;
   final VoidCallback? onTap;
@@ -333,21 +439,26 @@ class BudgetSummary extends StatelessWidget {
                 const SizedBox(height: Tokens.s3),
                 const Divider(height: 1),
                 const SizedBox(height: Tokens.s3),
-                Row(
-                  children: [
-                    figure(
-                      l.youWillGet,
-                      totals!.willGetPaisa,
-                      color: Tokens.get,
-                      key: const Key('book-will-get'),
-                    ),
-                    figure(
-                      l.youWillGive,
-                      totals!.willGivePaisa,
-                      color: Tokens.give,
-                      key: const Key('book-will-give'),
-                    ),
-                  ],
+                InkWell(
+                  key: const Key('book-people-totals'),
+                  onTap: onPeopleTap,
+                  child: Row(
+                    children: [
+                      figure(
+                        l.youWillGet,
+                        totals!.willGetPaisa,
+                        color: Tokens.get,
+                        key: const Key('book-will-get'),
+                      ),
+                      figure(
+                        l.youWillGive,
+                        totals!.willGivePaisa,
+                        color: Tokens.give,
+                        key: const Key('book-will-give'),
+                      ),
+                      if (onPeopleTap != null) const Icon(Icons.chevron_right),
+                    ],
+                  ),
                 ),
               ],
               if (actions != null) ...[

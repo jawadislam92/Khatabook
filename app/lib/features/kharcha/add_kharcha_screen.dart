@@ -20,6 +20,7 @@ import 'kind_widgets.dart';
 import 'receipt_widgets.dart';
 import 'voice_dialog.dart';
 import 'voice_parser.dart';
+import 'voice_review_screen.dart';
 
 /// The one Add screen of a family book: money out or money in. For the house
 /// it goes in the kharcha book against the budget. For a person it is an entry
@@ -33,10 +34,15 @@ class AddKharchaScreen extends ConsumerStatefulWidget {
     this.existing,
     this.partyId,
     this.openVoice = false,
+    this.personOnly = false,
   });
   final String spaceId;
   final bool isIn;
   final bool openVoice;
+
+  /// "I gave money to someone" or "I took money from someone": the house is
+  /// not offered and a person must be picked before saving.
+  final bool personOnly;
 
   /// Opens with this person chosen instead of the house.
   final String? partyId;
@@ -68,40 +74,29 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
   bool _showItemError = false;
 
   bool get _isIn => _in;
-  final _remaining = <VoiceEntry>[];
-  int _count = 0;
-  bool _transfer = false;
-
   Future<void> _voice() async {
     FocusScope.of(context).unfocus();
     final batch = await showDialog<List<VoiceEntry>>(
       context: context,
+      // A stray tap outside must not throw away what was said.
+      barrierDismissible: false,
       builder: (_) => VoiceDialog(moneyIn: _in),
     );
     if (!mounted || batch == null || batch.isEmpty) return;
-    _count = batch.length;
-    _remaining.addAll(batch);
-    _advance();
-  }
-
-  void _advance() {
-    final draft = _remaining.removeAt(0);
-    final kinds = ref.read(kharchaKindsProvider(widget.spaceId)).value;
-    setState(() {
-      _partyId = null;
-      _transfer = draft.transfer;
-      _in = draft.isIn;
-      _date = draft.date;
-      _typed = typedFromPaisa(draft.paisa);
-      _item.text = draft.transfer ? '' : draft.item;
-      _kind = kinds?.any((k) => k.name == draft.kind) == true
-          ? draft.kind
-          : null;
-      _receipt = null;
-      _saving = false;
-      _showItemError = false;
-      _padOpen = false;
-    });
+    final saved = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => VoiceReviewScreen(
+          spaceId: widget.spaceId,
+          entries: batch,
+          moneyIn: _in,
+        ),
+      ),
+    );
+    if (!mounted || saved == null || saved == 0) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).saved)));
+    context.pop();
   }
 
   @override
@@ -167,6 +162,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
     ];
     final person = people.where((p) => p.id == _partyId).firstOrNull;
     final forHouse = _partyId == null;
+    final needPerson = widget.personOnly && _partyId == null;
     // While the phone keyboard is up, the number pad steps aside so the item
     // field stays in view. It comes back when the keyboard closes.
     final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -176,25 +172,22 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
         actions: [
           if (!editing &&
               forHouse &&
+              !widget.personOnly &&
               !kIsWeb &&
-              defaultTargetPlatform == TargetPlatform.android &&
-              _count == 0)
+              defaultTargetPlatform == TargetPlatform.android)
             IconButton(
               key: const Key('kharcha-voice'),
               tooltip: lang == 'ur' ? 'بول کر لکھیں' : 'Voice entry',
               icon: const Icon(Icons.mic),
               onPressed: _saving || _receipt != null ? null : _voice,
             ),
-          if (_count > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                child: Text('${_count - _remaining.length} / $_count'),
-              ),
-            ),
         ],
         title: Text(
-          editing ? l.kharchaEdit : (_isIn ? l.kharchaMoneyIn : l.moneyOut),
+          editing
+              ? l.kharchaEdit
+              : widget.personOnly
+              ? (_isIn ? l.tookFromSomeone : l.gaveToSomeone)
+              : (_isIn ? l.kharchaMoneyIn : l.moneyOut),
         ),
         backgroundColor: _color,
         foregroundColor: Colors.white,
@@ -289,14 +282,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                   ),
                 ),
                 const SizedBox(height: Tokens.s4),
-                if (!editing && (_count == 0 || _transfer)) ...[
-                  if (_transfer)
-                    Text(
-                      lang == 'ur'
-                          ? 'صحیح شخص خود منتخب کریں'
-                          : 'Select the correct person to continue',
-                      style: text.titleMedium,
-                    ),
+                if (!editing) ...[
                   Text(
                     _isIn ? l.kharchaFromWhom : l.kharchaFor,
                     style: text.labelLarge?.copyWith(
@@ -308,7 +294,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     spacing: Tokens.s2,
                     runSpacing: Tokens.s2,
                     children: [
-                      if (!_transfer)
+                      if (!widget.personOnly)
                         ChoiceChip(
                           key: const Key('for-home'),
                           avatar: const Icon(Icons.home_outlined, size: 18),
@@ -341,6 +327,17 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                       ),
                     ],
                   ),
+                  if (needPerson) ...[
+                    const SizedBox(height: Tokens.s2),
+                    Text(
+                      l.voicePickPerson,
+                      key: const Key('pick-person'),
+                      style: text.bodyMedium?.copyWith(
+                        color: scheme.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   if (person != null) ...[
                     const SizedBox(height: Tokens.s2),
                     Text(
@@ -470,17 +467,10 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                           backgroundColor: _color,
                           minimumSize: const Size.fromHeight(52),
                         ),
-                        onPressed:
-                            _paisa > 0 &&
-                                !_saving &&
-                                (!_transfer || person != null)
+                        onPressed: _paisa > 0 && !_saving && !needPerson
                             ? _save
                             : null,
-                        child: Text(
-                          _transfer && person != null
-                              ? '${l.save} · ${person.name}'
-                              : l.save,
-                        ),
+                        child: Text(l.save),
                       ),
                     ),
                   ],
@@ -557,7 +547,6 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
   }
 
   Future<void> _save() async {
-    if (_transfer && _partyId == null) return;
     final l = AppLocalizations.of(context);
     final typed = _item.text.trim();
     // A picked type is enough to say what it was, so the note is optional.
@@ -620,20 +609,12 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
             if (!mounted) return;
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(l.receiptUploadFailed)));
-            if (_remaining.isNotEmpty) {
-              _advance();
-            } else {
-              context.pop();
-            }
+            context.pop();
             return;
           }
         }
       }
       if (!mounted) return;
-      if (_remaining.isNotEmpty) {
-        _advance();
-        return;
-      }
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.saved)));
       context.pop();

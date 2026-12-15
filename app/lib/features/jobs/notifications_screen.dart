@@ -21,7 +21,27 @@ class NotificationsScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
     return Scaffold(
-      appBar: AppBar(title: Text(l.notifications)),
+      appBar: AppBar(
+        title: Text(l.notifications),
+        actions: [
+          if (list.value?.any((n) => n.unread) ?? false)
+            TextButton(
+              key: const Key('mark-all-read'),
+              onPressed: () async {
+                try {
+                  await ref.read(jobsRepositoryProvider).markAllRead();
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(l.errorGeneric)));
+                  }
+                }
+                ref.invalidate(notificationsProvider);
+              },
+              child: Text(l.markAllRead),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           const PushCard(),

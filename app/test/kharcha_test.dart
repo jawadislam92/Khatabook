@@ -15,6 +15,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:duebook/features/kharcha/voice_parser.dart';
+import 'package:duebook/features/kharcha/voice_review_screen.dart';
+import 'package:duebook/core/settings/app_settings.dart';
 import 'package:go_router/go_router.dart';
 
 import 'helpers/pump_app.dart';
@@ -50,6 +53,7 @@ GoRouter _router(String space) {
               spaceId: st.pathParameters['sid']!,
               isIn: st.uri.queryParameters['dir'] == 'in',
               partyId: st.uri.queryParameters['party'],
+              personOnly: st.uri.queryParameters['person'] == '1',
             ),
           ),
           GoRoute(
@@ -92,11 +96,13 @@ Future<ProviderContainer> _home(
   WidgetTester tester, {
   String space = 'f',
   KharchaRepository? repo,
+  bool tourDone = true,
 }) async {
   _phone(tester);
   return pumpScreen(
     tester,
     Router.withConfig(config: _router(space)),
+    prefs: {'home_tour_done': tourDone},
     overrides: [
       if (repo != null) kharchaRepositoryProvider.overrideWithValue(repo),
     ],
@@ -155,23 +161,34 @@ void main() {
       await tester.tap(find.text(action));
       await tester.pumpAndSettle();
     }
-    FilledButton save() => tester.widget(find.byKey(const Key('kharcha-save')));
+    FilledButton save() =>
+        tester.widget(find.byKey(const Key('voice-save-all')));
+    // Never guessed from the name that was heard.
+    expect(find.textContaining('Pick the person'), findsOneWidget);
     expect(save().onPressed, isNull);
+    await tester.tap(find.byKey(const Key('voice-card-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Home (budget)'), findsNothing);
+    expect(find.text('Write what it was'), findsNothing);
     final person = find.widgetWithText(ChoiceChip, 'Ahmed Mamu');
-    await _show(tester, person);
+    await tester.ensureVisible(person);
     await tester.tap(person);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('draft-done')));
+    await tester.tap(find.byKey(const Key('draft-done')));
     await tester.pumpAndSettle();
     expect(save().onPressed, isNotNull);
   });
   testWidgets(
-    'Urdu offline microphone produces a draft and cancel discards it',
+    'speech is English online, adds each turn, and cancel discards it',
     (tester) async {
       const channel = MethodChannel('rozbook/speech');
       final messenger = tester.binding.defaultBinaryMessenger;
-      MethodCall? request;
+      final requests = <MethodCall>[];
+      final heard = ['500 milk today', '200 tea'];
       messenger.setMockMethodCallHandler(channel, (call) async {
-        request = call;
-        return 'آج پانچ سو روپے کا دودھ لیا';
+        requests.add(call);
+        return heard[requests.length - 1];
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await _home(tester);
@@ -179,14 +196,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('kharcha-voice')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('اردو'));
+      expect(find.text('اردو'), findsNothing);
+      await tester.tap(find.byKey(const Key('voice-speak')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Speak'));
+      expect(requests.single.arguments, {
+        'locale': 'en-US',
+        'offline': false,
+        'hold': true,
+      });
+      await tester.tap(find.byKey(const Key('voice-speak')));
       await tester.pumpAndSettle();
-      expect(request?.method, 'listen');
-      expect(request?.arguments, {'locale': 'ur-PK', 'offline': true});
-      expect(find.text('دودھ'), findsOneWidget);
-      expect(find.text('500'), findsOneWidget);
+      // The second turn is added, not swapped in.
+      expect(find.text('milk'), findsOneWidget);
+      expect(find.text('tea'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(
@@ -197,31 +219,37 @@ void main() {
       );
     },
   );
-  testWidgets(
-    'voice drafts require separate saves and stay in the house book',
-    (tester) async {
-      await _home(tester);
-      await tester.tap(find.byKey(const Key('money-out')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('kharcha-voice')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('voice-text')),
-        '500 milk and 200 tea',
-      );
-      await tester.tap(find.text('Parse'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Review'));
-      await tester.pumpAndSettle();
-      expect(find.text('1 / 2'), findsOneWidget);
-      expect(find.text('milk'), findsOneWidget);
-      await _save(tester);
-      expect(find.text('2 / 2'), findsOneWidget);
-      expect(find.text('tea'), findsOneWidget);
-      await _save(tester);
-      expect(_leftText(tester), '75,200');
-    },
-  );
+  testWidgets('voice entries show in one list and Save all saves them', (
+    tester,
+  ) async {
+    await _home(tester);
+    await tester.tap(find.byKey(const Key('money-out')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kharcha-voice')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('voice-text')),
+      '500 milk and 200 tea',
+    );
+    await tester.tap(find.text('Parse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    expect(find.text('milk'), findsOneWidget);
+    expect(find.text('tea'), findsOneWidget);
+    // Change the tea to 250 before saving.
+    await tester.ensureVisible(find.byKey(const Key('voice-card-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voice-card-1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('draft-amount')), '250');
+    await tester.ensureVisible(find.byKey(const Key('draft-done')));
+    await tester.tap(find.byKey(const Key('draft-done')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voice-save-all')));
+    await tester.pumpAndSettle();
+    expect(_leftText(tester), '75,150');
+  });
   test('the month adds up', () {
     final now = DateTime(2026, 12, 5);
     Kharcha k(
@@ -356,6 +384,81 @@ void main() {
     final shirt = entries.firstWhere((e) => e.note == 'Shirt');
     expect(shirt.direction, EntryDirection.gave);
     expect(shirt.amountPaisa, 50000);
+  });
+
+  testWidgets(
+    'I took money from someone needs a person and adds to what I owe',
+    (tester) async {
+      await _home(tester);
+      await _show(tester, find.byKey(const Key('person-took')));
+      await tester.tap(find.byKey(const Key('person-took')));
+      await tester.pumpAndSettle();
+      expect(find.text('I took money from someone'), findsOneWidget);
+      expect(find.byKey(const Key('for-home')), findsNothing);
+      await _show(tester, find.byKey(const Key('pick-person')));
+      expect(find.byKey(const Key('pick-person')), findsOneWidget);
+      await _type(tester, '500');
+      FilledButton save() =>
+          tester.widget<FilledButton>(find.byKey(const Key('kharcha-save')));
+      expect(save().onPressed, isNull);
+      await _show(tester, find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
+      await tester.pumpAndSettle();
+      expect(save().onPressed, isNotNull);
+      await _save(tester);
+      expect(_leftText(tester), _left);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('book-will-give'))).data,
+        '15,500',
+      );
+    },
+  );
+
+  testWidgets('business voice entries each need a person or customer', (
+    tester,
+  ) async {
+    _phone(tester);
+    final r = parseVoiceAll('500 petrol', now: DateTime.now());
+    await pumpScreen(
+      tester,
+      VoiceReviewScreen(spaceId: 'b', entries: r.entries, business: true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pick the person or remove it'), findsOneWidget);
+    FilledButton save() =>
+        tester.widget<FilledButton>(find.byKey(const Key('voice-save-all')));
+    expect(save().onPressed, isNull);
+    await tester.tap(find.byKey(const Key('voice-card-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Home (budget)'), findsNothing);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Khan Traders'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Khan Traders'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('draft-done')));
+    await tester.tap(find.byKey(const Key('draft-done')));
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNotNull);
+  });
+
+  testWidgets('the first visit shows a short tour once', (tester) async {
+    final c = await _home(tester, tourDone: false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tour-card')), findsOneWidget);
+    expect(find.textContaining('This card shows the month'), findsOneWidget);
+    var steps = 0;
+    while (find.byKey(const Key('tour-card')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('tour-next')));
+      await tester.pumpAndSettle();
+      steps++;
+    }
+    expect(steps, greaterThanOrEqualTo(4));
+    expect(c.read(sharedPreferencesProvider).getBool('home_tour_done'), true);
+    // The home works as before afterwards.
+    await tester.ensureVisible(find.byKey(const Key('money-out')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('money-out')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dir-switch')), findsOneWidget);
   });
 
   testWidgets('the number pad steps aside while the keyboard is up', (

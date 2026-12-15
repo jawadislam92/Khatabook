@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,8 @@ import '../ledger/party_form.dart';
 import 'alert_settings.dart';
 import 'job_alerts.dart';
 import 'job_labels.dart';
+import 'job_voice.dart';
+import 'job_voice_screen.dart';
 import 'jobs_models.dart';
 import 'jobs_repository.dart';
 
@@ -39,6 +42,38 @@ class _NewJobScreenState extends ConsumerState<NewJobScreen> {
   final _who = <String>{};
   JobAlerts? _alerts;
   bool _busy = false;
+
+  /// The customer name heard in "Speak a job". Never picked automatically:
+  /// matching customers are offered to tap.
+  String _heardCustomer = '';
+  bool _fromVoice = false;
+
+  Future<void> _speakJob(List<String> team) async {
+    final a = await Navigator.of(context).push<JobAnswers>(
+      MaterialPageRoute(builder: (_) => JobVoiceScreen(team: team)),
+    );
+    if (a == null || !mounted) return;
+    final members = ref.read(membersProvider(widget.spaceId)).value ?? [];
+    setState(() {
+      _fromVoice = true;
+      _heardCustomer = a.customer;
+      if (a.work.isNotEmpty) {
+        _title.text = a.work;
+        _type = guessJobType(a.work) ?? _type;
+      }
+      final when = parseSpokenWhen(a.when, DateTime.now());
+      if (when != null) _when = when;
+      final said = namesSaid(a.team, [for (final m in members) m.name]);
+      for (final m in members) {
+        if (said.contains(m.name)) _who.add(m.userId);
+      }
+      if (a.address.isNotEmpty) _address.text = a.address;
+      final price = parseSpokenAmount(a.price);
+      if (price != null) {
+        _estimate.text = Money.format(price).replaceAll(',', '');
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -66,6 +101,26 @@ class _NewJobScreenState extends ConsumerState<NewJobScreen> {
       body: ListView(
         padding: const EdgeInsets.all(Tokens.s4),
         children: [
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+            OutlinedButton.icon(
+              key: const Key('job-voice'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
+              icon: const Icon(Icons.mic),
+              label: Text(l.jobVoiceOpen),
+              onPressed: () => _speakJob([for (final m in members) m.name]),
+            ),
+            const SizedBox(height: Tokens.s3),
+          ],
+          if (_fromVoice) ...[
+            Text(
+              l.jobVoiceCheck,
+              key: const Key('job-voice-check'),
+              style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: Tokens.s3),
+          ],
           // Without these two lists there is no customer or person to pick.
           if (partiesLoad.failed || membersLoad.failed)
             LoadError(
@@ -80,13 +135,35 @@ class _NewJobScreenState extends ConsumerState<NewJobScreen> {
             child: ListTile(
               leading: const Icon(Icons.person_outline),
               title: Text(customer?.party.name ?? l.pickCustomer),
-              subtitle: customer?.party.phone == null
+              subtitle: customer == null && _heardCustomer.isNotEmpty
+                  ? Text(
+                      l.jobVoiceHeardCustomer(_heardCustomer),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    )
+                  : customer?.party.phone == null
                   ? null
                   : Text(customer!.party.phone!),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _pickCustomer(parties),
             ),
           ),
+          if (customer == null && _heardCustomer.isNotEmpty)
+            Wrap(
+              spacing: Tokens.s2,
+              children: [
+                for (final pb in parties)
+                  if (namesSaid(_heardCustomer, [pb.party.name]).isNotEmpty ||
+                      namesSaid(pb.party.name, [_heardCustomer]).isNotEmpty)
+                    ActionChip(
+                      avatar: const Icon(Icons.person_outline, size: 18),
+                      label: Text(pb.party.name),
+                      onPressed: () =>
+                          setState(() => _customerId = pb.party.id),
+                    ),
+              ],
+            ),
           const SizedBox(height: Tokens.s4),
           TextField(
             controller: _title,

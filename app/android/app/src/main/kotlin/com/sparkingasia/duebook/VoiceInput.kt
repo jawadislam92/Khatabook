@@ -22,6 +22,13 @@ class VoiceInput(private val activity: MainActivity, engine: FlutterEngine) :
     private var language = "ur-PK"
     private var offline = true
     private var recording = false
+
+    // Hold mode: keep listening through pauses until Stop is tapped. Each
+    // stretch of speech Google returns is kept and joined at the end.
+    private var hold = false
+    private var stopping = false
+    private val heard = mutableListOf<String>()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
     @Volatile private var session: Any? = null
     private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (!it) finish(null, "permission") else if (recording) record() else listen()
@@ -32,12 +39,24 @@ class VoiceInput(private val activity: MainActivity, engine: FlutterEngine) :
         MethodChannel(engine.dartExecutor.binaryMessenger, "rozbook/speech").setMethodCallHandler { call, reply ->
             when {
                 call.method == "cancel" -> { finish(null, "cancel"); reply.success(null) }
-                call.method == "stop" -> { session = null; reply.success(null) }
+                call.method == "stop" -> {
+                    session = null
+                    if (hold && pending != null) {
+                        stopping = true
+                        speech?.stopListening()
+                        // If Google is between stretches, finish with what we have.
+                        main.postDelayed({ if (stopping) finishHeld() }, 2500)
+                    }
+                    reply.success(null)
+                }
                 call.method != "listen" && call.method != "record" -> reply.notImplemented()
                 pending != null -> reply.error("busy", null, null)
                 else -> {
                     language = call.argument<String>("locale") ?: "ur-PK"
                     offline = call.argument<Boolean>("offline") != false
+                    hold = call.argument<Boolean>("hold") == true
+                    stopping = false
+                    heard.clear()
                     pending = reply
                     recording = call.method == "record"
                     permission.launch(Manifest.permission.RECORD_AUDIO)
@@ -101,8 +120,26 @@ class VoiceInput(private val activity: MainActivity, engine: FlutterEngine) :
         } catch (_: Exception) { finish(null, "unavailable") }
     }
 
+    private fun finishHeld() {
+        val reply = pending ?: return
+        stopping = false
+        pending = null
+        speech?.destroy()
+        speech = null
+        if (heard.isEmpty()) reply.error("empty", null, null)
+        else reply.success(listOf(heard.joinToString(" ")))
+    }
+
+    // Start the next stretch on a fresh recognizer; reusing one at once fails.
+    private fun again() {
+        speech?.destroy()
+        speech = null
+        main.postDelayed({ if (pending != null && !stopping) listen() }, 150)
+    }
+
     private fun finish(text: String?, code: String) {
         val reply = pending ?: return
+        stopping = false
         pending = null
         session = null
         speech?.destroy()
@@ -113,6 +150,10 @@ class VoiceInput(private val activity: MainActivity, engine: FlutterEngine) :
     override fun onDestroy(owner: LifecycleOwner) = finish(null,"cancel")
     override fun onResults(results: Bundle) {
         val choices = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+        if (hold) {
+            choices?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { heard.add(it) }
+            return if (stopping || heard.size >= 20) finishHeld() else again()
+        }
         if (choices.isNullOrEmpty()) return finish(null, "empty")
         val reply = pending ?: return
         pending = null
@@ -120,7 +161,17 @@ class VoiceInput(private val activity: MainActivity, engine: FlutterEngine) :
         speech = null
         reply.success(choices.distinct().take(4))
     }
-    override fun onError(error: Int) = finish(null, if (error == 12 || error == 13) "offline" else "retry")
+    override fun onError(error: Int) {
+        val offlineError = error == 12 || error == 13
+        // 6 no speech yet, 7 nothing matched: the person is thinking. Keep going.
+        if (hold && !offlineError) {
+            return if (stopping) finishHeld()
+            else if (error == 6 || error == 7 || error == 5 || error == 8) again()
+            else if (heard.isNotEmpty()) finishHeld()
+            else finish(null, "retry")
+        }
+        finish(null, if (offlineError) "offline" else "retry")
+    }
     override fun onReadyForSpeech(params: Bundle?) {}
     override fun onBeginningOfSpeech() {}
     override fun onRmsChanged(rmsdB: Float) {}

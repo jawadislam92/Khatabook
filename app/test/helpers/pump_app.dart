@@ -21,6 +21,8 @@ Future<ProviderContainer> pumpScreen(
   bool appRetry = false,
 }) async {
   SharedPreferences.setMockInitialValues({
+    'home_tour_done': true,
+    'business_tour_done': true,
     'simple_mode': simpleMode,
     'language': language,
     ...prefs,

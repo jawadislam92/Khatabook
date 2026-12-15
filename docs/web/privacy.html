@@ -35,11 +35,10 @@
   <h2>Voice entry</h2>
   <p>Voice entry is optional. The app uses the microphone only while you tap the microphone button and speak.</p>
   <ul>
-    <li><strong>Phone speech.</strong> By default your phone's own speech service turns your voice into text. On some phones that service is run by Google and may work online; its own privacy terms apply.</li>
-    <li><strong>Speak with AI.</strong> If you choose it, the app records up to 12 seconds and sends that audio to our own server (Sparking Asia, hosted by Hostinger) to turn it into text. The audio is processed in memory and deleted at once. It is not saved, not used to train any model, and not sent to any other company.</li>
-    <li><strong>Item hints.</strong> The app may send the text of what you said, never the audio, to the same server to pick out item names. That text is not saved either.</li>
+    <li><strong>Speech to text.</strong> Your phone's Google speech service turns your voice into text, online. Rozbook does not receive or keep the audio. Google's own privacy terms apply to that service.</li>
+    <li><strong>Item hints.</strong> If a part of what you said is not understood, you can choose to send that text, never audio, to our own server (Sparking Asia, hosted by Hostinger) to pick out item names. The text is not saved, not used to train any model, and not sent to any other company.</li>
   </ul>
-  <p>You always see and can edit the text before anything is saved. Only the entries you save are stored, like any entry you type.</p>
+  <p>You always see every entry and can change or remove it before anything is saved. Only the entries you save are stored, like any entry you type.</p>
 
   <h2>Why we store it</h2>
   <p>To run the app: keep your records safe, sync them between your devices and the people you have chosen to share a ledger or business space with, send the reminders and job alerts you asked for, and produce invoices and statements. We do not sell your information and we do not use it for marketing.</p>
@@ -47,7 +46,7 @@
   <h2>Who can see it</h2>
   <ul>
     <li>You, and the members you invite to a shared ledger or business space. A manager of a business space sees the jobs, customers and invoices of that business.</li>
-    <li>Service providers that host the app on our behalf: Supabase (database and sign in, servers in Mumbai, India), Google Firebase Cloud Messaging (delivers push alerts; only the device token and the alert text pass through it), Amazon Web Services (holds our encrypted nightly backups), and Hostinger (hosts our voice server, used only when you choose Speak with AI).</li>
+    <li>Service providers that host the app on our behalf: Supabase (database and sign in, servers in Mumbai, India), Google Firebase Cloud Messaging (delivers push alerts; only the device token and the alert text pass through it), Amazon Web Services (holds our encrypted nightly backups), and Hostinger (hosts our server for optional item hints from voice entry).</li>
     <li>Authorities, only if the law requires it.</li>
   </ul>
 

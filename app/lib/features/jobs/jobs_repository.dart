@@ -48,6 +48,9 @@ abstract class JobsRepository {
   Future<CatalogItem> saveItem(CatalogItem item, {required bool isNew});
   Future<List<AppNotification>> notifications();
   Future<void> markRead(String id);
+
+  /// Marks every unread notification of the signed-in person as read.
+  Future<void> markAllRead();
   Future<void> registerDevice(String token, String platform);
 
   /// Sign out: this phone stops getting this person's alerts.
@@ -487,6 +490,13 @@ class SupabaseJobsRepository implements JobsRepository {
       .from('notifications')
       .update({'read_at': _ts(DateTime.now())})
       .eq('id', id);
+
+  @override
+  Future<void> markAllRead() => _c
+      .from('notifications')
+      .update({'read_at': _ts(DateTime.now())})
+      .eq('user_id', _me)
+      .isFilter('read_at', null);
 
   @override
   Future<void> registerDevice(String token, String platform) async {
@@ -1038,6 +1048,13 @@ class PreviewJobsRepository implements JobsRepository {
 
   @override
   Future<List<AppNotification>> notifications() async => List.of(_notifs);
+
+  @override
+  Future<void> markAllRead() async {
+    for (final n in List.of(_notifs)) {
+      if (n.unread) await markRead(n.id);
+    }
+  }
 
   @override
   Future<void> markRead(String id) async {

@@ -53,12 +53,57 @@ void main() {
       '500 milk and tea',
       'milk 2 litre 400',
       'tomorrow 500 food',
-      'Ali ko 500 udhaar diye',
+      'Ali 500 udhaar',
+      'Ali ko 500 udhaar dunga',
       '-500 milk',
       '0 tea',
       '500.999 tea',
     ]) {
       expect(parseVoice(s, now: now), isNull, reason: s);
     }
+  });
+  test('keeps the clear parts and lists the unclear ones', () {
+    final r = parseVoiceAll('500 milk and tea, kal 300 sabzi', now: now);
+    expect(r.entries.map((e) => e.paisa), [50000, 30000]);
+    expect(r.entries.last.date, DateTime(2025, 12, 31));
+    expect(r.unclear, ['tea']);
+    expect(parseVoice('500 milk and tea', now: now), isNull);
+    final lines = parseVoiceAll('doodh 300\nsabzi 450', now: now);
+    expect(lines.entries.length, 2);
+    expect(lines.unclear, isEmpty);
+  });
+  test('udhaar already given or taken is a person entry', () {
+    for (final (said, isIn) in [
+      ('Ali ko 500 udhaar diye', false),
+      ('ali ko 500 qarz diya', false),
+      ('Ali se 500 udhaar liye', true),
+      ('علی کو 500 ادھار دیے', false),
+      ('علی سے پانچ سو ادھار لیے', true),
+      ('lent 500 to Ali', false),
+      ('borrowed 500 from Ali', true),
+    ]) {
+      final r = parseVoice(said, now: now)!.single;
+      expect(r.transfer, true, reason: said);
+      expect(r.isIn, isIn, reason: said);
+      expect(r.paisa, 50000, reason: said);
+      expect(r.item, anyOf('ali', 'علی'), reason: said);
+    }
+  });
+  test('a long spoken sentence without commas becomes several entries', () {
+    final r = parseVoiceAll(
+      'okay so I have given 5000 to awais in my monthly budget '
+      'I spend 500 rupees on milk',
+      now: now,
+    );
+    expect(r.unclear, isEmpty);
+    expect(r.entries.length, 2);
+    expect(r.entries[0].transfer, true);
+    expect(r.entries[0].isIn, false);
+    expect(r.entries[0].item, 'awais');
+    expect(r.entries[0].paisa, 500000);
+    expect(r.entries[1].transfer, false);
+    expect(r.entries[1].item, 'milk');
+    expect(r.entries[1].paisa, 50000);
+    expect(r.entries[1].kind, 'milk');
   });
 }

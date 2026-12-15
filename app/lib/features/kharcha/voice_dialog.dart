@@ -19,109 +19,45 @@ class VoiceDialog extends StatefulWidget {
 class _VoiceDialogState extends State<VoiceDialog> {
   static const channel = MethodChannel('rozbook/speech');
   final input = TextEditingController();
-  bool offline = true, listening = false, thinking = false;
-  String? language, error;
-  List<VoiceEntry>? drafts;
-  List<String> alternatives = [];
-  bool recording = false;
-  bool transcribing = false;
-  bool unavailable = false;
+  bool listening = false, thinking = false;
+  String? error;
 
-  Future<void> recordAI() async {
-    final session = Supabase.instance.client.auth.currentSession;
-    if (session == null) {
-      setState(
-        () => error = tr(
-          'Sign in to use AI speech.',
-          'اے آئی کے لیے سائن ان کریں۔',
-        ),
-      );
-      return;
-    }
-    setState(() {
-      recording = true;
-      error = null;
-      drafts = null;
-      alternatives = [];
-    });
-    try {
-      final bytes = await channel
-          .invokeMethod<Uint8List>('record')
-          .timeout(const Duration(seconds: 30));
-      if (!mounted || bytes == null) return;
-      setState(() {
-        recording = false;
-        transcribing = true;
-      });
-      final lang = language == 'ur-PK' ? 'ur' : 'en';
-      final req =
-          http.Request(
-              'POST',
-              Uri.https(
-                'books.sparkingasia.com',
-                '/rozbook-ai/v1/speech/$lang',
-              ),
-            )
-            ..followRedirects = false
-            ..headers['Authorization'] = 'Bearer ${session.accessToken}'
-            ..bodyBytes = bytes;
-      final response = await req
-          .send()
-          .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 55));
-      if (response.statusCode != 200) throw StateError('Unavailable');
-      final text =
-          jsonDecode(utf8.decode(response.bodyBytes))['text'] as String;
-      if (!mounted) return;
-      if (text.trim().isEmpty) throw StateError('Empty');
-      input.text = text;
-      parse();
-    } catch (e) {
-      if (!mounted) return;
-      if (recording) await channel.invokeMethod<void>('cancel');
-      if (!mounted) return;
-      error = e is PlatformException && e.code == 'permission'
-          ? tr(
-              'Allow microphone access or type below.',
-              'مائیک کی اجازت دیں یا لکھیں۔',
-            )
-          : tr(
-              'Could not transcribe. Try again or type below.',
-              'آواز سمجھ نہیں آئی۔ دوبارہ بولیں یا لکھیں۔',
-            );
-    } finally {
-      if (mounted) {
-        setState(() {
-          recording = false;
-          transcribing = false;
-        });
-      }
-    }
-  }
+  /// Speech is English only: Google's Urdu speech mishears too often.
+  /// Urdu speakers type Roman Urdu or Urdu below instead.
+  static const language = 'en-US';
+  List<VoiceEntry>? drafts;
+  List<String> unclear = [];
+  List<String> alternatives = [];
+
+  /// The text before the last thing heard, so a different reading of the
+  /// last sentence can replace only that sentence.
+  String before = '';
 
   bool get ur => Localizations.localeOf(context).languageCode == 'ur';
   String tr(String en, String u) => ur ? u : en;
   @override
   void dispose() {
-    if (listening || recording) channel.invokeMethod<void>('cancel');
+    if (listening) channel.invokeMethod<void>('cancel');
     input.dispose();
     super.dispose();
   }
 
   void parse() {
-    final rows = parseVoice(
+    final r = parseVoiceAll(
       input.text,
       now: DateTime.now(),
       moneyIn: widget.moneyIn,
     );
     setState(() {
-      drafts = rows;
-      error = rows == null
-          ? tr(
-              'Check each amount and item. Separate purchases with “and” or “aur”.',
-              'رقم اور چیز چیک کریں۔ الگ خریداری کے درمیان اور لکھیں۔',
-            )
-          : null;
+      drafts = r.entries.isEmpty ? null : r.entries;
+      unclear = r.unclear;
+      error = r.unclear.isEmpty
+          ? null
+          : tr(
+                  'Not understood, fix the text or it is left out: ',
+                  'سمجھ نہیں آیا، عبارت درست کریں ورنہ یہ چھوڑ دیا جائے گا: ',
+                ) +
+                r.unclear.map((u) => '“$u”').join(' • ');
     });
   }
 
@@ -130,26 +66,29 @@ class _VoiceDialogState extends State<VoiceDialog> {
       listening = true;
       alternatives = [];
       error = null;
-      drafts = null;
     });
     try {
       final result = await channel
           .invokeMethod<Object>('listen', {
             'locale': language,
-            'offline': offline,
+            'offline': false,
+            // Keeps listening through pauses until Stop is tapped.
+            'hold': true,
           })
-          .timeout(const Duration(seconds: 40));
+          .timeout(const Duration(minutes: 3));
       if (!mounted || result == null) return;
       final choices = result is List
           ? result.cast<String>()
           : [result as String];
-      input.text = choices.first;
+      // Each time adds to what was said before, on a new line.
+      final old = input.text.trim();
+      before = old.isEmpty ? '' : '$old\n';
+      input.text = before + choices.first;
       alternatives = choices.skip(1).toList();
       parse();
     } catch (e) {
       if (!mounted) return;
       final code = e is PlatformException ? e.code : 'timeout';
-      unavailable = offline && (code == 'offline' || code == 'unavailable');
       if (code == 'timeout') await channel.invokeMethod<void>('cancel');
       if (!mounted) return;
       error = switch (code) {
@@ -158,9 +97,9 @@ class _VoiceDialogState extends State<VoiceDialog> {
           'Allow microphone access in Settings or type below.',
           'مائیک کی اجازت دیں یا نیچے لکھیں۔',
         ),
-        'offline' => tr(
-          'This phone cannot recognize the selected language offline. Try Android speech or type below.',
-          'اس فون پر منتخب زبان آف لائن دستیاب نہیں۔ اینڈرائیڈ کی آواز آزمائیں یا لکھیں۔',
+        'offline' || 'unavailable' => tr(
+          'Speech needs the internet and Google speech on this phone. Type below instead.',
+          'آواز کے لیے انٹرنیٹ اور فون میں گوگل کی آواز ضروری ہے۔ نیچے لکھ دیں۔',
         ),
         _ => tr(
           'No speech recognized. Retry or type below.',
@@ -180,7 +119,7 @@ class _VoiceDialogState extends State<VoiceDialog> {
   Future<void> suggest() async {
     setState(() => thinking = true);
     try {
-      final text = input.text.trim();
+      final text = unclear.join('\n');
       final request =
           http.Request(
               'POST',
@@ -249,8 +188,8 @@ class _VoiceDialogState extends State<VoiceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    language ??= ur ? 'ur-PK' : 'en-US';
-    final busy = listening || thinking || recording || transcribing;
+    final busy = listening || thinking;
+    final said = input.text.trim().isNotEmpty;
     return AlertDialog(
       title: Text(tr('Voice entry', 'بول کر لکھیں')),
       scrollable: true,
@@ -260,93 +199,39 @@ class _VoiceDialogState extends State<VoiceDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'ur-PK', label: Text('اردو')),
-                ButtonSegment(value: 'en-US', label: Text('English')),
-              ],
-              selected: {language!},
-              showSelectedIcon: false,
-              onSelectionChanged: busy
-                  ? null
-                  : (v) => setState(() {
-                      language = v.first;
-                      unavailable = false;
-                      error = null;
-                    }),
+            Text(
+              tr(
+                'Tap Speak and talk in English, for example “500 milk and 200 tea”. Take your time, then tap Stop.',
+                'بولیں دبائیں اور انگریزی میں بولیں، جیسے “500 milk and 200 tea”۔ آرام سے بولیں، پھر روکیں دبائیں۔',
+              ),
             ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(tr('Offline speech', 'آف لائن آواز')),
-              value: offline,
-              onChanged: busy
-                  ? null
-                  : (v) => setState(() {
-                      offline = v;
-                      unavailable = false;
-                      error = null;
-                    }),
+            Text(
+              tr(
+                'For Urdu, type below in Roman Urdu, like “500 doodh, Ali ko 1000 diye”.',
+                'اردو کے لیے نیچے رومن اردو میں لکھیں، جیسے “500 doodh, Ali ko 1000 diye”۔',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            if (!offline)
-              Text(
-                tr(
-                  'Android may send audio to its speech provider.',
-                  'اینڈرائیڈ آواز اپنی سروس کو بھیج سکتا ہے۔',
-                ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const Key('voice-speak'),
+              onPressed: thinking
+                  ? null
+                  : listening
+                  ? () => channel.invokeMethod<void>('stop')
+                  : listen,
+              icon: Icon(listening ? Icons.stop : Icons.mic),
+              label: Text(
+                listening
+                    ? tr(
+                        'Listening… tap to Stop',
+                        'سن رہے ہیں، روکنے کے لیے دبائیں',
+                      )
+                    : said
+                    ? tr('Speak again', 'دوبارہ بولیں')
+                    : tr('Speak', 'بولیں'),
               ),
-            if (unavailable)
-              Text(
-                tr(
-                  'Android speech may send audio to its speech provider.',
-                  'اینڈرائیڈ آواز اپنی سروس کو بھیج سکتا ہے۔',
-                ),
-              ),
-            if (!recording && !transcribing)
-              FilledButton.icon(
-                onPressed: thinking
-                    ? null
-                    : listening
-                    ? () => channel.invokeMethod<void>('cancel')
-                    : unavailable
-                    ? () {
-                        offline = false;
-                        unavailable = false;
-                        listen();
-                      }
-                    : listen,
-                icon: Icon(listening ? Icons.stop : Icons.mic),
-                label: Text(
-                  listening
-                      ? tr('Listening… Cancel', 'سن رہے ہیں، منسوخ کریں')
-                      : unavailable
-                      ? tr('Use Android speech', 'اینڈرائیڈ سے بولیں')
-                      : tr('Speak', 'بولیں'),
-                ),
-              ),
-            if (remote && !listening) ...[
-              OutlinedButton.icon(
-                onPressed: transcribing || thinking
-                    ? null
-                    : recording
-                    ? () => channel.invokeMethod<void>('stop')
-                    : recordAI,
-                icon: Icon(recording ? Icons.stop : Icons.auto_awesome),
-                label: Text(
-                  recording
-                      ? tr('Stop and send', 'روک کر بھیجیں')
-                      : transcribing
-                      ? tr('Transcribing…', 'لکھ رہے ہیں…')
-                      : tr('Speak with AI', 'اے آئی سے بولیں'),
-                ),
-              ),
-              Text(
-                tr(
-                  'AI sends up to 12 seconds of audio to Rozbook for transcription when you stop or time runs out.',
-                  'اے آئی بٹن دبانے پر ۱۲ سیکنڈ تک کی آواز رکنے پر روزبک سرور کو بھیجی جائے گی۔',
-                ),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
+            ),
             const SizedBox(height: 12),
             TextField(
               key: const Key('voice-text'),
@@ -357,14 +242,12 @@ class _VoiceDialogState extends State<VoiceDialog> {
               maxLength: 600,
               decoration: InputDecoration(
                 labelText: tr('Speak or type', 'بولیں یا لکھیں'),
-                hintText: tr(
-                  '500 milk and 200 tea',
-                  'پانچ سو کا دودھ اور دو سو کی چائے',
-                ),
+                hintText: tr('500 milk and 200 tea', '500 doodh aur 200 chai'),
               ),
               onChanged: (_) => setState(() {
                 alternatives = [];
                 drafts = null;
+                unclear = [];
                 error = null;
               }),
             ),
@@ -373,14 +256,15 @@ class _VoiceDialogState extends State<VoiceDialog> {
                 onPressed: busy
                     ? null
                     : () {
-                        input.text = alternative;
+                        input.text = before + alternative;
+                        alternatives = [];
                         parse();
                       },
                 child: Text(alternative),
               ),
             if (error != null) ...[
               Text(error!),
-              if ((usb || remote) && input.text.trim().isNotEmpty) ...[
+              if ((usb || remote) && unclear.isNotEmpty) ...[
                 if (!usb)
                   Text(
                     tr(
@@ -408,8 +292,8 @@ class _VoiceDialogState extends State<VoiceDialog> {
             if (drafts != null) ...[
               Text(
                 tr(
-                  'Review each entry before saving',
-                  'ہر اندراج محفوظ کرنے سے پہلے چیک کریں',
+                  'Found these. You can change each one next.',
+                  'یہ ملے۔ اگلے مرحلے میں ہر ایک بدل سکتے ہیں۔',
                 ),
               ),
               for (final d in drafts!)
@@ -419,7 +303,7 @@ class _VoiceDialogState extends State<VoiceDialog> {
                   title: Text(d.item),
                   subtitle: Text(
                     '${d.transfer
-                        ? tr('Choose person next', 'اگلے مرحلے میں شخص منتخب کریں')
+                        ? tr('Pick the person next', 'اگلے مرحلے میں شخص منتخب کریں')
                         : d.isIn
                         ? tr('Income', 'آمدنی')
                         : tr('Expense', 'خرچ')} • ${MaterialLocalizations.of(context).formatShortDate(d.date)}',

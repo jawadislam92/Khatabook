@@ -25,7 +25,11 @@ Future<ProviderContainer> _start(
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  SharedPreferences.setMockInitialValues({'onboarding_done': true});
+  SharedPreferences.setMockInitialValues({
+    'onboarding_done': true,
+    'home_tour_done': true,
+    'business_tour_done': true,
+  });
   final prefs = await SharedPreferences.getInstance();
   final secure = MemorySecureStore();
   final repo = PreviewAuthRepository();

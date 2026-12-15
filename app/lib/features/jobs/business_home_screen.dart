@@ -12,7 +12,9 @@ import '../../l10n/app_localizations.dart';
 import '../auth/auth_repository.dart';
 import '../groups/role_labels.dart';
 import '../invoices/invoices_tab.dart';
+import '../ledger/home_tour.dart';
 import '../ledger/space_home_screen.dart';
+import '../../core/settings/app_settings.dart';
 import '../spaces/spaces_repository.dart';
 import 'catalog_screen.dart';
 import 'job_card.dart';
@@ -25,9 +27,13 @@ class BusinessHomeScreen extends ConsumerStatefulWidget {
     super.key,
     required this.spaceId,
     this.initialTab = 0,
+    this.tour = false,
   });
   final String spaceId;
   final int initialTab;
+
+  /// Show the tour even if it was seen before (from Settings).
+  final bool tour;
 
   @override
   ConsumerState<BusinessHomeScreen> createState() => _BusinessHomeScreenState();
@@ -35,6 +41,33 @@ class BusinessHomeScreen extends ConsumerStatefulWidget {
 
 class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
   late int _tab = widget.initialTab;
+  final _newJob = GlobalKey();
+  final _tabs = List.generate(5, (_) => GlobalKey());
+  bool _tourStarted = false;
+  static const _tourKey = 'business_tour_done';
+
+  /// A short tour of the tabs, once per phone or when asked from Settings.
+  void _maybeTour(bool manager) {
+    if (!mounted || _tourStarted) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (!widget.tour && (prefs.getBool(_tourKey) ?? false)) return;
+    _tourStarted = true;
+    prefs.setBool(_tourKey, true);
+    final l = AppLocalizations.of(context);
+    showHomeTour(context, [
+      if (manager) ...[
+        TourStep(_newJob, l.tourBizNewJob),
+        TourStep(_tabs[0], l.tourBizToday),
+        TourStep(_tabs[1], l.tourBizJobs),
+        TourStep(_tabs[2], l.tourBizBills),
+        TourStep(_tabs[3], l.tourBizLedger),
+        TourStep(_tabs[4], l.tourBizItems),
+      ] else ...[
+        TourStep(_tabs[0], l.tourBizMyJobs),
+        TourStep(_tabs[1], l.tourBizJobs),
+      ],
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +81,9 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
       space?.myRole ?? MemberRole.viewer,
       MemberRole.manager,
     );
+    if (space != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeTour(manager));
+    }
     final pages = [
       _TodayTab(
         spaceId: widget.spaceId,
@@ -64,6 +100,7 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
       body: pages[_tab],
       floatingActionButton: manager && _tab < 2
           ? FloatingActionButton.extended(
+              key: _newJob,
               heroTag: 'new-job',
               onPressed: () => context.push('/space/${widget.spaceId}/job/new'),
               icon: const Icon(Icons.add_task),
@@ -75,26 +112,31 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
           NavigationDestination(
+            key: _tabs[0],
             icon: const Icon(Icons.today_outlined),
             selectedIcon: const Icon(Icons.today),
             label: manager ? l.tabToday : l.tabMyJobs,
           ),
           NavigationDestination(
+            key: _tabs[1],
             icon: const Icon(Icons.assignment_outlined),
             selectedIcon: const Icon(Icons.assignment),
             label: l.tabJobs,
           ),
           NavigationDestination(
+            key: _tabs[2],
             icon: const Icon(Icons.receipt_long_outlined),
             selectedIcon: const Icon(Icons.receipt_long),
             label: l.tabInvoices,
           ),
           NavigationDestination(
+            key: _tabs[3],
             icon: const Icon(Icons.menu_book_outlined),
             selectedIcon: const Icon(Icons.menu_book),
             label: l.tabLedger,
           ),
           NavigationDestination(
+            key: _tabs[4],
             icon: const Icon(Icons.inventory_2_outlined),
             selectedIcon: const Icon(Icons.inventory_2),
             label: l.tabCatalog,
