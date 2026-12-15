@@ -27,9 +27,8 @@ class JobCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final color = statusColor(job.status);
     final late =
-        job.status.isOpen &&
-        job.status != JobStatus.finished &&
-        job.status != JobStatus.onHold &&
+        (job.status == JobStatus.scheduled ||
+            job.status == JobStatus.confirmed) &&
         job.scheduledAt.isBefore(
           DateTime.now().subtract(const Duration(minutes: 30)),
         );

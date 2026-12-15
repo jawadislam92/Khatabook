@@ -81,7 +81,11 @@ class _DeleteGroupDialogState extends ConsumerState<DeleteGroupDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.deleteGroupWarning),
+          Text(
+            widget.space.businessEnabled
+                ? l.deleteGroupWarning
+                : l.deleteFamilyBookWarning,
+          ),
           if (others > 0) ...[
             const SizedBox(height: Tokens.s2),
             Text(

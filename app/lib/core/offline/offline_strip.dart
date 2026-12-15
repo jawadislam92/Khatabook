@@ -87,7 +87,7 @@ class OfflineStrip extends ConsumerWidget {
 String changeLabel(AppLocalizations l, String kind) => switch (kind) {
   'ledger.addParty' => l.changeNewPerson,
   'ledger.updateParty' => l.changeEditPerson,
-  'ledger.addEntry' => l.changeNewEntry,
+  'ledger.addEntry' || 'kharcha.add' => l.changeNewEntry,
   'ledger.setReminder' => l.changeReminder,
   'ledger.reminderDone' => l.changeReminderDone,
   'jobs.create' => l.changeNewJob,

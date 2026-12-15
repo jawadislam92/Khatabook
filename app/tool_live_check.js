@@ -82,6 +82,7 @@ async function texts(page) { return page.evaluate(() => [...document.querySelect
   }
   await shot(page, '06-after-create');
   if (!(await hasText(page, 'New job'))) { await tapText(page, 'QA Biz'); await page.waitForTimeout(2500); }
+  if (await hasText(page, 'of 6') || await hasText(page, 'of 2')) { await tapText(page, 'Skip'); await page.waitForTimeout(1000); } // business tour, shown once per phone
   await shot(page, '07-business-home');
   console.log('business home texts:', JSON.stringify(await texts(page)));
   await tapText(page, 'New job');

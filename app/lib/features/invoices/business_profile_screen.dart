@@ -87,7 +87,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
     final l = AppLocalizations.of(context);
     if (_c['nameEn']!.text.trim().isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.errorNameRequired)));
+          .showSnackBar(SnackBar(content: Text(l.businessNameRequired)));
       return;
     }
     setState(() => _busy = true);

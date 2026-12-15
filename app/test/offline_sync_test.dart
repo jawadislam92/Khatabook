@@ -24,6 +24,20 @@ void main() {
     expect(s.isOffline, isTrue);
   });
 
+  test(
+    'an empty answer (no budget set) still shows with no internet',
+    () async {
+      final s = _sync(MemoryLocalStore());
+      expect(await s.read('budget:f:2026-12', () async => null), isNull);
+      expect(
+        await s.read('budget:f:2026-12', () async => throw _noNet),
+        isNull,
+      );
+      expect(s.isOffline, isTrue);
+      expect(await s.saved('budget:f:2026-12'), isNull);
+    },
+  );
+
   test('no saved copy and no internet is an error the screen can show', () {
     final s = _sync(MemoryLocalStore());
     expect(

@@ -202,22 +202,24 @@ class InvoiceScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: Tokens.s2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _HeroStat(
-                        label: l.received,
-                        value: 'Rs ${Money.format(inv.receivedPaisa)}',
+                // A cancelled bill has nothing received or due.
+                if (!inv.isVoid)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _HeroStat(
+                          label: l.received,
+                          value: 'Rs ${Money.format(inv.receivedPaisa)}',
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: _HeroStat(
-                        label: l.balanceDue,
-                        value: 'Rs ${Money.format(inv.balancePaisa)}',
+                      Expanded(
+                        child: _HeroStat(
+                          label: l.balanceDue,
+                          value: 'Rs ${Money.format(inv.balancePaisa)}',
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -463,9 +465,11 @@ class InvoiceScreen extends ConsumerWidget {
       Money.format(inv.receivedPaisa),
       Money.format(inv.balancePaisa),
     );
+    // Never send a cancelled bill as if it were due.
+    final text = inv.isVoid ? '${l.invoiceVoided}: ${inv.number}\n\n$msg' : msg;
     final phone = inv.customerPhone;
     if (phone == null || phone.isEmpty) {
-      await SharePlus.instance.share(ShareParams(text: msg));
+      await SharePlus.instance.share(ShareParams(text: text));
       return;
     }
     final digits = phone.replaceAll(RegExp(r'[^\d+]'), '');
@@ -473,7 +477,7 @@ class InvoiceScreen extends ConsumerWidget {
         ? '92${digits.substring(1)}'
         : digits.replaceFirst('+', '');
     final ok = await launchUrl(
-      Uri.parse('https://wa.me/$intl?text=${Uri.encodeComponent(msg)}'),
+      Uri.parse('https://wa.me/$intl?text=${Uri.encodeComponent(text)}'),
       mode: LaunchMode.externalApplication,
     );
     if (!ok && context.mounted) {

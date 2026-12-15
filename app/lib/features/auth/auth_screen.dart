@@ -47,7 +47,7 @@ class AuthScreenState extends ConsumerState<AuthScreen> {
     AuthFailureKind.invalidCredentials => l.errorSignIn,
     AuthFailureKind.network => l.errorNetwork,
     AuthFailureKind.weakPassword => l.errorPasswordWeak,
-    AuthFailureKind.emailTaken => l.haveAccount,
+    AuthFailureKind.emailTaken => l.errorEmailTaken,
     AuthFailureKind.googleInUse => l.errorGoogleInUse,
     AuthFailureKind.cancelled || AuthFailureKind.unknown => l.errorGeneric,
   };
@@ -207,7 +207,7 @@ class AuthScreenState extends ConsumerState<AuthScreen> {
                       validator: (v) {
                         if (!signUp) {
                           return (v == null || v.isEmpty)
-                              ? l.errorSignIn
+                              ? l.errorPasswordEmpty
                               : null;
                         }
                         return passwordIsStrong(v ?? '')

@@ -156,7 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   st.uri.queryParameters['dir'] == 'in' ||
                   st.uri.queryParameters['direction'] == 'got',
               partyId: st.uri.queryParameters['party'],
-              personOnly: st.uri.queryParameters['person'] == '1',
+              // Opened from a person's page: the money is theirs.
+              personOnly:
+                  st.uri.queryParameters['person'] == '1' ||
+                  st.uri.queryParameters['party'] != null,
             ),
           ),
           GoRoute(
@@ -264,7 +267,10 @@ class _AddMoney extends ConsumerWidget {
         .value
         ?.where((s) => s.id == spaceId)
         .firstOrNull;
-    if (space != null && space.businessEnabled) {
+    // Only a family group has the house budget; a personal book and the
+    // business ledger record money with a person.
+    if (space != null &&
+        (space.businessEnabled || space.kind != SpaceKind.group)) {
       return AddEntryScreen(
         spaceId: spaceId,
         direction: isIn ? EntryDirection.got : EntryDirection.gave,

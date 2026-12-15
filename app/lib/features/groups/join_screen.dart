@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/offline/offline_sync.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/big_button.dart';
 import '../../core/widgets/screen_scaffold.dart';
@@ -83,15 +84,17 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           .read(groupsRepositoryProvider)
           .acceptInvite(_token!);
       ref.invalidate(mySpacesProvider);
+      final spaces = await ref.read(mySpacesProvider.future);
+      final business = spaces.any((s) => s.id == spaceId && s.businessEnabled);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.joined(_preview!.spaceName))));
-      context.go('/space/$spaceId');
-    } catch (_) {
+      context.go(business ? '/business/$spaceId' : '/space/$spaceId');
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l.inviteInvalid;
+          _error = isOfflineError(e) ? l.errorNetwork : l.inviteInvalid;
         });
       }
     }

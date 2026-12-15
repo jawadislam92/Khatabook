@@ -55,7 +55,7 @@ class ActivityScreen extends ConsumerWidget {
                       a.direction == 'gave'
                           ? Icons.arrow_outward_rounded
                           : Icons.call_received_rounded,
-                      MoneyText.colorFor(context, a.direction == 'gave'),
+                      MoneyText.colorFor(context, a.direction != 'gave'),
                       l.activityAdded(
                         actor,
                         Money.format(a.amountPaisa ?? 0),

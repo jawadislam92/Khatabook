@@ -150,7 +150,7 @@ class PartyScreen extends ConsumerWidget {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: MoneyText.colorFor(context, true),
+                          backgroundColor: MoneyText.colorFor(context, false),
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => context.push(
@@ -164,7 +164,7 @@ class PartyScreen extends ConsumerWidget {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: MoneyText.colorFor(context, false),
+                          backgroundColor: MoneyText.colorFor(context, true),
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => context.push(
@@ -274,7 +274,7 @@ class EntryTile extends StatelessWidget {
     final gave = entry.direction == EntryDirection.gave;
     final color = entry.isVoided
         ? scheme.onSurfaceVariant
-        : MoneyText.colorFor(context, gave);
+        : MoneyText.colorFor(context, !gave);
     final strike = entry.isVoided ? TextDecoration.lineThrough : null;
     final subtitle = [
       friendlyDate(context, entry.entryDate),

@@ -1,6 +1,6 @@
 # Rozbook handoff for Claude Code and Codex
 
-Updated 15 December 2026. **Build 21 (1.7.2) supersedes build 20: see [docs/ROZBOOK_1.7.2.md](docs/ROZBOOK_1.7.2.md) for online-only speech, multi-turn voice and the single review list. Build 20 was never uploaded.** This is a snapshot of the voice entry, AI service and Android release work. Start here before editing or releasing.
+Updated 16 December 2026. **Build 22 (1.7.3) replaces build 21 with label, colour and route fixes: see [docs/ROZBOOK_1.7.3.md](docs/ROZBOOK_1.7.3.md). Build 21 (1.7.2) brought online-only speech, multi-turn voice and the single review list: see [docs/ROZBOOK_1.7.2.md](docs/ROZBOOK_1.7.2.md). Build 20 was never uploaded.** This is a snapshot of the voice entry, AI service and Android release work. Start here before editing or releasing.
 
 ## Current state
 

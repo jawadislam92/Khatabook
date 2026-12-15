@@ -46,5 +46,9 @@ String friendlyError(AppLocalizations l, Object e) {
   if (s.contains('Discount cannot exceed')) return l.discountTooBig;
   if (s.contains('Received cannot exceed')) return l.receivedTooBig;
   if (s.contains('entries_amount_paisa_check')) return l.billZeroTotal;
+  if (s.contains('between 1 and the balance due')) return l.paymentTooBig;
+  if (s.contains('invoice is void') || s.contains('Already void')) {
+    return l.invoiceVoided;
+  }
   return l.errorGeneric;
 }

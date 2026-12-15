@@ -272,10 +272,10 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     if (_showItemError) setState(() => _showItemError = false);
                   },
                   decoration: InputDecoration(
-                    labelText: !forHouse
+                    labelText: !forHouse || widget.personOnly
                         ? l.bookItemPerson
                         : (_isIn ? l.kharchaItemIn : l.kharchaItem),
-                    hintText: !forHouse
+                    hintText: !forHouse || widget.personOnly
                         ? null
                         : (_isIn ? l.kharchaItemInHint : l.kharchaItemHint),
                     errorText: _showItemError ? l.kharchaItemNeeded : null,

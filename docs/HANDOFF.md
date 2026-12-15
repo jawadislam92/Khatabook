@@ -1,6 +1,6 @@
 # Handoff: state of Duebook on 10 November 2026
 
-> **15 December 2026:** voice entry is on build 21 (1.7.2), not uploaded yet. Read `codex.md` and `docs/ROZBOOK_1.7.2.md` first. Build 19 (1.7.0) is the last one on Play closed testing; build 20 was skipped.
+> **16 December 2026:** build 22 (1.7.3) replaces build 21 (1.7.2), which was sent to Play review. Read `codex.md`, `docs/ROZBOOK_1.7.3.md` and `docs/ROZBOOK_1.7.2.md` first. Build 20 was skipped.
 
 This document lets a new Claude Code session, or a person, continue without the original conversation. Everything here was true when written. Secrets are named, never written out.
 

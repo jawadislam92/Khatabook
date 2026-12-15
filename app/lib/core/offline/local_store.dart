@@ -41,6 +41,7 @@ class MemoryLocalStore implements LocalStore {
 class FileLocalStore implements LocalStore {
   FileLocalStore._(this._dir);
   final Directory _dir;
+  int _n = 0;
 
   static Future<FileLocalStore> open() async {
     final base = await getApplicationSupportDirectory();
@@ -75,7 +76,9 @@ class FileLocalStore implements LocalStore {
         return;
       }
       // Write next to it, then swap, so a crash never leaves half a file.
-      final tmp = File('${f.path}.tmp');
+      // A name of its own per write: two saves of the same key at once
+      // must not rename each other's file.
+      final tmp = File('${f.path}.${_n++}.tmp');
       await tmp.writeAsString(jsonEncode(value), flush: true);
       await tmp.rename(f.path);
     } catch (e) {

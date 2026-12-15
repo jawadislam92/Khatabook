@@ -182,13 +182,14 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
                     title: Text(l.kharchaBook),
                   ),
                 ),
-              PopupMenuItem(
-                value: 'contacts',
-                child: ListTile(
-                  leading: const Icon(Icons.contacts_outlined),
-                  title: Text(l.contactsImport),
+              if (space?.myRole != MemberRole.viewer)
+                PopupMenuItem(
+                  value: 'contacts',
+                  child: ListTile(
+                    leading: const Icon(Icons.contacts_outlined),
+                    title: Text(l.contactsImport),
+                  ),
                 ),
-              ),
               PopupMenuItem(
                 value: 'csv',
                 child: ListTile(
@@ -249,7 +250,7 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
                     child: _ActionButton(
                       label: l.iGaveMoney,
                       icon: Icons.arrow_outward_rounded,
-                      color: MoneyText.colorFor(context, true),
+                      color: MoneyText.colorFor(context, false),
                       onTap: () => context.push(
                         '/space/${widget.spaceId}/add?direction=gave',
                       ),
@@ -260,7 +261,7 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
                     child: _ActionButton(
                       label: l.iGotMoney,
                       icon: Icons.call_received_rounded,
-                      color: MoneyText.colorFor(context, false),
+                      color: MoneyText.colorFor(context, true),
                       onTap: () => context.push(
                         '/space/${widget.spaceId}/add?direction=got',
                       ),
@@ -752,7 +753,7 @@ class _ByMember extends ConsumerWidget {
                           Icon(
                             Icons.arrow_outward_rounded,
                             size: 14,
-                            color: MoneyText.colorFor(context, true),
+                            color: MoneyText.colorFor(context, false),
                           ),
                           Flexible(
                             child: Text(
@@ -767,7 +768,7 @@ class _ByMember extends ConsumerWidget {
                           Icon(
                             Icons.call_received_rounded,
                             size: 14,
-                            color: MoneyText.colorFor(context, false),
+                            color: MoneyText.colorFor(context, true),
                           ),
                           Flexible(
                             child: Text(

@@ -98,6 +98,9 @@ typedef AlreadyDone = bool Function(Object error, PendingChange change);
 /// they join the waiting list, which is sent in order when the internet is
 /// back. Waiting changes are laid over the saved data so the screens show
 /// them straight away.
+/// Saved in place of an empty server answer.
+const _empty = '__rozbook_empty__';
+
 class OfflineSync extends ChangeNotifier {
   OfflineSync({
     required this.store,
@@ -192,14 +195,19 @@ class OfflineSync extends ChangeNotifier {
     final queue = await _load();
     Object? data;
     Object? saved = await store.read(key);
+    // An empty answer (no budget set, say) is saved as a mark, so offline it
+    // reads back as empty and not as "never loaded".
+    final savedEmpty = saved == _empty;
+    if (savedEmpty) saved = null;
+    final hasSaved = saved != null || savedEmpty;
     try {
       final f = fetch();
       // Known offline: give the server 2 seconds, then use what the phone
       // has, even when that is nothing saved (overlays may still fill it).
       data = _offline
           ? await f.timeout(const Duration(seconds: 2))
-          : await (saved == null ? f : f.timeout(slowAnswer));
-      await store.write(key, data);
+          : await (hasSaved ? f.timeout(slowAnswer) : f);
+      await store.write(key, data ?? _empty);
       _setOffline(false);
     } catch (e) {
       if (!isOfflineError(e)) rethrow;
@@ -212,7 +220,7 @@ class OfflineSync extends ChangeNotifier {
       }
     }
     // Nothing saved and nothing made on this phone for this screen.
-    if (data == null && saved == null && _offline) throw OfflineNoData(key);
+    if (data == null && !hasSaved && _offline) throw OfflineNoData(key);
     return data;
   }
 
@@ -221,6 +229,7 @@ class OfflineSync extends ChangeNotifier {
   Future<Object?> saved(String key) async {
     final queue = await _load();
     Object? data = await store.read(key);
+    if (data == _empty) data = null;
     for (final c in queue.where((c) => !c.failed)) {
       for (final o in _overlays) {
         data = o(key, data, c);

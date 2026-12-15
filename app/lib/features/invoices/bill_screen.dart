@@ -291,14 +291,6 @@ class _BillScreenState extends ConsumerState<BillScreen> {
               ],
             ),
           ),
-          if (received > 0 && balance == 0)
-            Padding(
-              padding: const EdgeInsets.only(top: Tokens.s2),
-              child: Text(
-                l.fullyPaid,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ),
         ],
       ),
       bottomNavigationBar: SafeArea(

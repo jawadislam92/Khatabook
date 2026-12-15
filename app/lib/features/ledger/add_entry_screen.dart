@@ -57,8 +57,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   Color _color(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return widget.direction == EntryDirection.gave
-        ? (dark ? Tokens.getDark : Tokens.get)
-        : (dark ? Tokens.giveDark : Tokens.give);
+        ? (dark ? Tokens.giveDark : Tokens.give)
+        : (dark ? Tokens.getDark : Tokens.get);
   }
 
   @override

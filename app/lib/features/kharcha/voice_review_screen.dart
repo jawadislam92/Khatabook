@@ -277,7 +277,8 @@ class _VoiceReviewScreenState extends ConsumerState<VoiceReviewScreen> {
         : person?.name ?? l.kharchaHome;
     final title = d.item.trim().isNotEmpty
         ? d.item.trim()
-        : person?.name ?? (d.transfer ? '“${d.heard}”' : l.kharchaItemNeeded);
+        : person?.name ??
+              (d.transfer || d.business ? '“${d.heard}”' : l.kharchaItemNeeded);
     return Card(
       key: Key('voice-card-$i'),
       margin: const EdgeInsets.only(bottom: Tokens.s3),
@@ -443,11 +444,14 @@ class _DraftSheetState extends ConsumerState<_DraftSheet> {
                 controller: _item,
                 maxLength: 120,
                 decoration: InputDecoration(
-                  labelText: d.partyId != null
+                  labelText: d.partyId != null || d.transfer || d.business
                       ? l.bookItemPerson
                       : (d.isIn ? l.kharchaItemIn : l.kharchaItem),
                   errorText:
-                      !d.transfer && d.partyId == null && d.item.trim().isEmpty
+                      !d.transfer &&
+                          !d.business &&
+                          d.partyId == null &&
+                          d.item.trim().isEmpty
                       ? l.kharchaItemNeeded
                       : null,
                 ),

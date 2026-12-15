@@ -187,6 +187,9 @@ class _FinishJobScreenState extends ConsumerState<FinishJobScreen> {
     }
   }
 
+  /// Owners and managers price things themselves.
+  bool _manager = false;
+
   Future<void> _otherCharge() async {
     final l = AppLocalizations.of(context);
     final desc = TextEditingController();
@@ -215,7 +218,7 @@ class _FinishJobScreenState extends ConsumerState<FinishJobScreen> {
               ),
               decoration: InputDecoration(
                 labelText: l.amountOptional,
-                helperText: l.priceLeftForOwner,
+                helperText: _manager ? null : l.priceLeftForOwner,
                 prefixText: 'Rs ',
               ),
             ),
@@ -358,6 +361,7 @@ class _FinishJobScreenState extends ConsumerState<FinishJobScreen> {
       space?.myRole ?? MemberRole.viewer,
       MemberRole.manager,
     );
+    _manager = manager;
     final favourites = catalog.where((i) => i.isFavourite).toList();
     final q = _search.text.trim().toLowerCase();
     final matches = q.isEmpty
@@ -553,7 +557,7 @@ class _FinishJobScreenState extends ConsumerState<FinishJobScreen> {
                         busy: _busy,
                         onPressed: _lines.isEmpty ? null : () => _next(job),
                       ),
-                      if (job.status != JobStatus.finished) ...[
+                      if (!manager && job.status != JobStatus.finished) ...[
                         const SizedBox(height: Tokens.s2),
                         BigButton(
                           label: l.doneOwnerBills,

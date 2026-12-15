@@ -266,7 +266,9 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.person_outline),
-                    title: Text(l.kharchaOwesNow),
+                    title: Text(
+                      p.owesPaisa >= 0 ? l.youWillGet : l.youWillGive,
+                    ),
                     trailing: Text(
                       Money.format(p.owesPaisa.abs()),
                       style: const TextStyle(

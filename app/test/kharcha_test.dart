@@ -351,6 +351,18 @@ void main() {
     expect(_leftText(tester), '74,900');
   });
 
+  testWidgets('I gave money to someone never asks what you bought', (
+    tester,
+  ) async {
+    await _home(tester);
+    final gave = find.byKey(const Key('person-gave'));
+    await tester.ensureVisible(gave);
+    await tester.tap(gave);
+    await tester.pumpAndSettle();
+    expect(find.text('What did you buy?'), findsNothing);
+    expect(find.text('What was it for? (optional)'), findsOneWidget);
+  });
+
   testWidgets('kharcha for a person goes on their page, not the budget', (
     tester,
   ) async {
@@ -387,13 +399,13 @@ void main() {
   });
 
   testWidgets(
-    'I took money from someone needs a person and adds to what I owe',
+    'I got money from someone needs a person and adds to what I owe',
     (tester) async {
       await _home(tester);
       await _show(tester, find.byKey(const Key('person-took')));
       await tester.tap(find.byKey(const Key('person-took')));
       await tester.pumpAndSettle();
-      expect(find.text('I took money from someone'), findsOneWidget);
+      expect(find.text('I got money from someone'), findsOneWidget);
       expect(find.byKey(const Key('for-home')), findsNothing);
       await _show(tester, find.byKey(const Key('pick-person')));
       expect(find.byKey(const Key('pick-person')), findsOneWidget);

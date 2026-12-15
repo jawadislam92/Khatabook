@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/offline/offline_sync.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/money.dart';
@@ -54,7 +55,7 @@ class EntryDetailScreen extends ConsumerWidget {
       return const LoadingScaffold();
     }
     final gave = entry.direction == EntryDirection.gave;
-    final color = MoneyText.colorFor(context, gave);
+    final color = MoneyText.colorFor(context, !gave);
     final canChange =
         !entry.isVoided &&
         !entry.isReversal &&
@@ -233,7 +234,7 @@ class EntryDetailScreen extends ConsumerWidget {
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Entry entry) async {
     final l = AppLocalizations.of(context);
-    final amount = TextEditingController(text: '${entry.amountPaisa ~/ 100}');
+    final amount = TextEditingController(text: Money.format(entry.amountPaisa));
     final note = TextEditingController(text: entry.note ?? '');
     var date = entry.entryDate;
     final saved = await showModalBottomSheet<bool>(
@@ -298,7 +299,13 @@ class EntryDetailScreen extends ConsumerWidget {
     );
     if (saved != true) return;
     final paisa = Money.parse(amount.text);
-    if (paisa == null || paisa <= 0) return;
+    if (paisa == null || paisa <= 0) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.amountRequired)));
+      }
+      return;
+    }
     try {
       await ref
           .read(ledgerRepositoryProvider)
@@ -306,10 +313,13 @@ class EntryDetailScreen extends ConsumerWidget {
             entry.id,
             EntryEdit(amountPaisa: paisa, entryDate: date, note: note.text),
           );
-    } catch (_) {
+    } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l.cannotChange)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isOfflineError(e) ? l.errorNetwork : l.cannotChange),
+          ),
+        );
       }
     }
   }
