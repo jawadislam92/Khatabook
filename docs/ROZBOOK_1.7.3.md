@@ -1,6 +1,15 @@
 # Rozbook 1.7.3 (build 22)
 
-16 December 2026. Replaces build 21 (1.7.2), which was sent to Play review but is superseded. No database change.
+31 December 2026. Replaces build 21 (1.7.2), which is live on closed testing. No database change.
+
+## Voice and AI removed
+
+The owner decided to remove voice entry and the AI service completely.
+- App: no microphone on the books screen, family home, month screen, Add screen or business Ledger; no voice review list; no Speak a job. Deleted `voice_dialog.dart`, `voice_parser.dart`, `voice_review_screen.dart`, `speech.dart`, `job_voice.dart`, `job_voice_screen.dart`, `VoiceInput.kt`, the voice tools and tests, and the voice strings. The tours no longer mention the microphone.
+- Android: the RECORD_AUDIO permission and the speech service query are gone.
+- Privacy page: the Voice entry section and Hostinger as a provider are removed; it now says the app does not use the microphone. Effective 31 December 2026. Play Data safety must say no audio is collected.
+- VPS (2.24.11.90, books.sparkingasia.com): removed the nginx include and the `rozbook_items` rate zone (backups in /root/*.before-ai-removal), the `rozbook-ai` systemd service and its env file, the `rozbook-ai` (Ollama) and `rozbook-speech` (Whisper) containers, their images, the `rozbook_ollama` volume and /opt/rozbook-ai. `deploy/rozbook-ai/` is removed from the repository. The three /rozbook-ai routes now return 404; the site root returns 200; n8n is untouched.
+- Preview data: entries made on the last day of a month now show in that month (the in-memory filter compared timestamps, the server compares dates).
 
 ## What changed
 
@@ -34,7 +43,16 @@ Fixes from a pass over the whole app for wrong labels, colours and routes.
 Bill lines in the customer khata are written in English by the database; the bill PDF ignores Urdu; Bill/Invoice and Book/Group naming is mixed; Activity ignores house spending; Forgot PIN skips the sign-out warnings; Change PIN is titled Set a PIN; New book with an empty name closes silently; a few Urdu plurals and hardcoded English strings.
 
 ## Checked
-- `flutter analyze --fatal-infos` clean, `flutter test` 248 pass, SQL suite passes, `tool_live_check.js` passes against dev (it now taps Skip on the business tour).
+- After the voice removal: `flutter analyze --fatal-infos` clean, `flutter test` 220 pass (voice tests removed).
+- Before it: `flutter analyze --fatal-infos` clean, `flutter test` 248 pass, SQL suite passes, `tool_live_check.js` passes against dev (it now taps Skip on the business tour).
 - Emulator on dev: family home shows I got money from someone; a gave entry is red; Gave on Bilal Bhai's page opens the person screen with Bilal picked and no Home chip.
 - Not checked on a phone: the personal book add route (the QA account has no personal book).
-- File: `C:/Users/jawad/Downloads/duebook-upload/rozbook-1.7.3-22.aab`, SHA-256 `3be964c5f469a89ac1e22014e5c599f9731b6a70f3b514c35cfc3bf2e4958969`, jarsigner verified, upload key CN=Duebook. Symbols in `app/build/symbols-22/` (private).
+- File: `C:/Users/jawad/Downloads/duebook-upload/rozbook-1.7.3-22.aab`, SHA-256 `ecb2032a78cb902c33b1864cd82c4d7ab37d4d4e9dc0c179e0b268f007489b4a`, jarsigner verified, upload key CN=Duebook. Symbols in `app/build/symbols-22/` (private).
+
+## Design changes from the tester audit (31 December 2026)
+Built from [DESIGN_PROPOSAL_2027.md](DESIGN_PROPOSAL_2027.md), with the owner's three decisions: gave red and got green, the budget as a limit, bank accounts later.
+- Month card: Left is now Budget minus Spent. Money in shows on its own line and no longer raises Left. The bar shows the percent used, amber from 75%, red from 100%.
+- Family home: a separate "Udhaar, all time" card holds You will get, You will give and the two person buttons. The floating New person button is replaced by "Add a person" on the People heading.
+- House add screen has no people; Money in has its own types (Salary, Gifts, Refund, Other). Person add screen shows the person's balance, says I gave money / I got money, and asks for the person only after Save.
+- Saved message shows the amount. New book offers Personal, Family or Business, and says when the name is missing.
+- Checks: analyze clean, 220 tests, SQL suite, live walk-through against dev. No database change.

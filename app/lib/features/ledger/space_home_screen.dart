@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,7 +13,6 @@ import '../groups/groups_models.dart';
 import '../groups/groups_repository.dart';
 import '../groups/role_labels.dart';
 import '../kharcha/budget_card.dart';
-import '../kharcha/voice_review_screen.dart';
 import '../spaces/spaces_repository.dart';
 import 'ledger_models.dart';
 import 'ledger_repository.dart';
@@ -48,7 +46,6 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
   /// What the tour lights up: card, money buttons, people buttons, this
   /// month, then the microphone.
   final _tour = List.generate(4, (_) => GlobalKey());
-  final _mic = GlobalKey();
   final _people = GlobalKey();
   bool _tourStarted = false;
 
@@ -71,7 +68,6 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
       TourStep(_tour[0], l.tourCard),
       TourStep(_tour[1], l.tourButtons),
       TourStep(_tour[2], l.tourPeople),
-      TourStep(_mic, l.tourVoice),
       TourStep(_tour[3], l.tourList),
     ]);
   }
@@ -136,20 +132,6 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
         title: Text(widget.embedded ? l.tabLedger : spaceName),
         automaticallyImplyLeading: !widget.embedded,
         actions: [
-          if ((family || (widget.embedded && space?.businessEnabled == true)) &&
-              space!.myRole != MemberRole.viewer &&
-              !kIsWeb &&
-              defaultTargetPlatform == TargetPlatform.android)
-            IconButton(
-              key: _mic,
-              icon: const Icon(Icons.mic),
-              tooltip: Localizations.localeOf(context).languageCode == 'ur'
-                  ? 'بول کر لکھیں'
-                  : 'Voice entry',
-              onPressed: () => family
-                  ? context.push('/space/${widget.spaceId}/kharcha/add?voice=1')
-                  : startBusinessVoice(context, widget.spaceId),
-            ),
           if (space != null && space.kind == SpaceKind.group) ...[
             IconButton(
               tooltip: l.activity,
@@ -200,17 +182,6 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
             ],
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'add-party',
-        onPressed: () async {
-          final p = await showPartyForm(context, ref, spaceId: widget.spaceId);
-          if (p != null && context.mounted) {
-            context.push('/space/${widget.spaceId}/party/${p.id}');
-          }
-        },
-        icon: const Icon(Icons.person_add_alt_1_outlined),
-        label: Text(l.newPerson),
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -305,6 +276,32 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
                     '${parties.value!.length}',
                     style: text.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                // A plain button here, not a floating one that covers rows.
+                if (space?.myRole != MemberRole.viewer &&
+                    (parties.value?.isNotEmpty ?? false))
+                  Flexible(
+                    child: TextButton.icon(
+                      key: const Key('add-person'),
+                      icon: const Icon(Icons.person_add_alt_1_outlined),
+                      label: Text(
+                        l.addPerson,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onPressed: () async {
+                        final p = await showPartyForm(
+                          context,
+                          ref,
+                          spaceId: widget.spaceId,
+                        );
+                        if (p != null && context.mounted) {
+                          context.push(
+                            '/space/${widget.spaceId}/party/${p.id}',
+                          );
+                        }
+                      },
                     ),
                   ),
               ],

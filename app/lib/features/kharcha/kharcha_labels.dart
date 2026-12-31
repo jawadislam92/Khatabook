@@ -29,6 +29,8 @@ String kindLabel(AppLocalizations l, String? kind) => switch (kind) {
   'shopping' => l.kindShopping,
   'health' => l.kindHealth,
   'fun' => l.kindFun,
+  'salary' => l.kindSalary,
+  'refund' => l.kindRefund,
   null || '' || 'other' => l.kindOther,
   _ => kind,
 };

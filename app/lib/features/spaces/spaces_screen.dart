@@ -1,7 +1,6 @@
 import '../jobs/alerts_bell.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -155,10 +154,20 @@ class SpacesScreen extends ConsumerWidget {
       builder: (_) => const _NewBookDialog(),
     );
     if (made != null) {
-      await ref
-          .read(spacesRepositoryProvider)
-          .createGroup(made.name, business: made.business);
-      ref.invalidate(mySpacesProvider);
+      try {
+        await ref
+            .read(spacesRepositoryProvider)
+            .createGroup(made.name, business: made.business);
+        ref.invalidate(mySpacesProvider);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(AppLocalizations.of(context).bookCreateFailed),
+            ),
+          );
+        }
+      }
     }
   }
 }
@@ -227,50 +236,6 @@ class _Hero extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      if (!kIsWeb &&
-                          defaultTargetPlatform == TargetPlatform.android &&
-                          books.isNotEmpty)
-                        IconButton(
-                          tooltip:
-                              Localizations.localeOf(context).languageCode ==
-                                  'ur'
-                              ? 'بول کر لکھیں'
-                              : 'Voice entry',
-                          icon: const Icon(
-                            Icons.mic,
-                            color: Colors.white,
-                            size: 30,
-                          ),
-                          onPressed: () async {
-                            final book = books.length == 1
-                                ? books.single
-                                : await showModalBottomSheet<Space>(
-                                    context: context,
-                                    useSafeArea: true,
-                                    builder: (ctx) => SafeArea(
-                                      child: ListView(
-                                        shrinkWrap: true,
-                                        children: [
-                                          for (final b in books)
-                                            ListTile(
-                                              leading: const Icon(
-                                                Icons.book_outlined,
-                                              ),
-                                              title: Text(b.name),
-                                              onTap: () =>
-                                                  Navigator.pop(ctx, b),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                            if (context.mounted && book != null) {
-                              context.push(
-                                '/space/${book.id}/kharcha/add?voice=1',
-                              );
-                            }
-                          },
-                        ),
                       const AlertsBell(color: Colors.white, size: 28),
                       IconButton(
                         tooltip: settingsLabel,
@@ -334,7 +299,7 @@ class _SpaceTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final (icon, kindLabel, hue) = switch ((
+    final (IconData icon, String? kindLabel, Color hue) = switch ((
       space.kind,
       space.businessEnabled,
     )) {
@@ -342,6 +307,13 @@ class _SpaceTile extends StatelessWidget {
         Icons.storefront_rounded,
         l.spaceKindBusiness,
         Tokens.businessHue,
+      ),
+      // A book only you use has no kind label: its name says what it is,
+      // and a book named Family must not read "Personal".
+      (_, false) when space.memberCount <= 1 => (
+        Icons.person_rounded,
+        null,
+        Tokens.familyHue,
       ),
       (_, false) => (
         Icons.family_restroom_rounded,
@@ -404,7 +376,8 @@ class _SpaceTile extends StatelessWidget {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          _Chip(label: kindLabel, color: hue),
+                          if (kindLabel != null)
+                            _Chip(label: kindLabel, color: hue),
                           Text(
                             l.membersCount(space.memberCount),
                             style: text.bodyMedium?.copyWith(
@@ -461,6 +434,7 @@ class _Chip extends StatelessWidget {
 /// coloured border and a filled tick so the choice is plain to see.
 class _KindChoice extends StatelessWidget {
   const _KindChoice({
+    super.key,
     required this.icon,
     required this.color,
     required this.title,
@@ -536,9 +510,14 @@ class _NewBookDialog extends StatefulWidget {
   State<_NewBookDialog> createState() => _NewBookDialogState();
 }
 
+/// The three kinds of book a person can make. Personal and Family are the
+/// same kind of book underneath; Personal is simply not shared.
+enum _NewKind { personal, family, business }
+
 class _NewBookDialogState extends State<_NewBookDialog> {
   final _name = TextEditingController();
-  var _business = false;
+  var _kind = _NewKind.family;
+  bool _nameMissing = false;
 
   @override
   void dispose() {
@@ -551,45 +530,64 @@ class _NewBookDialogState extends State<_NewBookDialog> {
     final l = AppLocalizations.of(context);
     return AlertDialog(
       title: Text(l.newGroupTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: l.groupName,
-              helperText: l.newGroupHint,
+      // Scrolls on small phones and with big text.
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) {
+                if (_nameMissing) setState(() => _nameMissing = false);
+              },
+              decoration: InputDecoration(
+                labelText: l.groupName,
+                helperText: l.newGroupHint,
+                errorText: _nameMissing ? l.bookNameNeeded : null,
+              ),
             ),
-          ),
-          const SizedBox(height: Tokens.s3),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              l.bookKindQuestion,
-              style: Theme.of(context).textTheme.titleSmall,
+            const SizedBox(height: Tokens.s3),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                l.bookKindQuestion,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
-          ),
-          const SizedBox(height: Tokens.s2),
-          _KindChoice(
-            icon: Icons.family_restroom_rounded,
-            color: Tokens.familyHue,
-            title: l.bookKindFamily,
-            hint: l.bookKindFamilyHint,
-            selected: !_business,
-            onTap: () => setState(() => _business = false),
-          ),
-          const SizedBox(height: Tokens.s2),
-          _KindChoice(
-            icon: Icons.storefront_rounded,
-            color: Tokens.businessHue,
-            title: l.bookKindBusiness,
-            hint: l.bookKindBusinessHint,
-            selected: _business,
-            onTap: () => setState(() => _business = true),
-          ),
-        ],
+            const SizedBox(height: Tokens.s2),
+            _KindChoice(
+              key: const Key('kind-personal'),
+              icon: Icons.person_rounded,
+              color: Tokens.familyHue,
+              title: l.bookKindPersonal,
+              hint: l.bookKindPersonalHint,
+              selected: _kind == _NewKind.personal,
+              onTap: () => setState(() => _kind = _NewKind.personal),
+            ),
+            const SizedBox(height: Tokens.s2),
+            _KindChoice(
+              key: const Key('kind-family'),
+              icon: Icons.family_restroom_rounded,
+              color: Tokens.familyHue,
+              title: l.bookKindFamily,
+              hint: l.bookKindFamilyHint,
+              selected: _kind == _NewKind.family,
+              onTap: () => setState(() => _kind = _NewKind.family),
+            ),
+            const SizedBox(height: Tokens.s2),
+            _KindChoice(
+              key: const Key('kind-business'),
+              icon: Icons.storefront_rounded,
+              color: Tokens.businessHue,
+              title: l.bookKindBusiness,
+              hint: l.bookKindBusinessHint,
+              selected: _kind == _NewKind.business,
+              onTap: () => setState(() => _kind = _NewKind.business),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -597,12 +595,17 @@ class _NewBookDialogState extends State<_NewBookDialog> {
           child: Text(l.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _name.text.trim().isEmpty
-                ? null
-                : (name: _name.text.trim(), business: _business),
-          ),
+          onPressed: () {
+            final name = _name.text.trim();
+            if (name.isEmpty) {
+              setState(() => _nameMissing = true);
+              return;
+            }
+            Navigator.pop(context, (
+              name: name,
+              business: _kind == _NewKind.business,
+            ));
+          },
           child: Text(l.create),
         ),
       ],

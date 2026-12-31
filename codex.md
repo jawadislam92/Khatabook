@@ -1,6 +1,6 @@
 # Rozbook handoff for Claude Code and Codex
 
-Updated 16 December 2026. **Build 22 (1.7.3) replaces build 21 with label, colour and route fixes: see [docs/ROZBOOK_1.7.3.md](docs/ROZBOOK_1.7.3.md). Build 21 (1.7.2) brought online-only speech, multi-turn voice and the single review list: see [docs/ROZBOOK_1.7.2.md](docs/ROZBOOK_1.7.2.md). Build 20 was never uploaded.** This is a snapshot of the voice entry, AI service and Android release work. Start here before editing or releasing.
+Updated 31 December 2026. **Voice entry and the AI service are removed (owner's decision, 31 December 2026).** Build 22 (1.7.3) has no microphone, no speech, no AI hints and no audio permission, and the VPS no longer runs the rozbook-ai gateway, Ollama or Whisper. Everything below about voice and the VPS AI service is history only. **Build 22 also carries label, colour and route fixes: see [docs/ROZBOOK_1.7.3.md](docs/ROZBOOK_1.7.3.md). Build 21 (1.7.2) brought online-only speech, multi-turn voice and the single review list: see [docs/ROZBOOK_1.7.2.md](docs/ROZBOOK_1.7.2.md). Build 20 was never uploaded.** This is a snapshot of the voice entry, AI service and Android release work. Start here before editing or releasing.
 
 ## Current state
 

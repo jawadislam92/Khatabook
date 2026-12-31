@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/pump_app.dart';
 
 void main() {
-  testWidgets('new book: Family is picked first, Business can be picked', (
+  testWidgets('new book: Personal, Family or Business; Family first', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -18,15 +18,30 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = await pumpScreen(tester, const SpacesScreen());
     await tester.pumpAndSettle();
-    expect(find.text('Personal'), findsNothing);
 
     await tester.tap(find.text('New book'));
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNothing);
     expect(find.text('What is this book for?'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.byKey(const Key('kind-personal')), findsOneWidget);
+    expect(find.byKey(const Key('kind-family')), findsOneWidget);
+    // No name: a clear message, and the dialog stays.
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    expect(find.text('Write a name for the book'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Bilal Shop');
-    await tester.tap(find.text('Customers, jobs and bills.'));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('kind-business')),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const Key('kind-business')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();

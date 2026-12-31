@@ -85,43 +85,24 @@ class FamilyBookHeader extends ConsumerWidget {
                   ],
                 ),
               ),
-              Padding(
+              const SizedBox(height: Tokens.s4),
+              _UdhaarCard(
                 key: tour?[2],
-                padding: const EdgeInsets.only(top: Tokens.s3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l.peopleUdhaar,
-                      style: text.labelLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: Tokens.s2),
-                    _PersonButton(
-                      key: const Key('person-gave'),
-                      label: l.gaveToSomeone,
-                      icon: Icons.north_east_rounded,
-                      color: Tokens.give,
-                      onTap: () =>
-                          context.push('/space/$spaceId/add?dir=out&person=1'),
-                    ),
-                    const SizedBox(height: Tokens.s2),
-                    _PersonButton(
-                      key: const Key('person-took'),
-                      label: l.tookFromSomeone,
-                      icon: Icons.south_west_rounded,
-                      color: Tokens.get,
-                      onTap: () =>
-                          context.push('/space/$spaceId/add?dir=in&person=1'),
-                    ),
-                  ],
-                ),
+                spaceId: spaceId,
+                totals: totals,
+                onPeopleTap: onPeopleTap,
               ),
             ],
           )
-        : const SizedBox.shrink();
+        : Padding(
+            padding: const EdgeInsets.only(top: Tokens.s4),
+            child: _UdhaarCard(
+              spaceId: spaceId,
+              totals: totals,
+              onPeopleTap: onPeopleTap,
+              canAdd: false,
+            ),
+          );
 
     return load.when(
       loading: () => Column(
@@ -150,8 +131,6 @@ class FamilyBookHeader extends ConsumerWidget {
             BudgetSummary(
               key: tour?[0],
               summary: r.summary,
-              totals: totals,
-              onPeopleTap: onPeopleTap,
               onTap: () => context.push('/space/$spaceId/kharcha'),
               onSetBudget: manager
                   ? () => context.push('/space/$spaceId/kharcha/settings')
@@ -201,6 +180,118 @@ class FamilyBookHeader extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Money with people, all time: what you will get and give, and the two
+/// person buttons. Kept apart from the month because it is not monthly.
+class _UdhaarCard extends StatelessWidget {
+  const _UdhaarCard({
+    super.key,
+    required this.spaceId,
+    required this.totals,
+    this.onPeopleTap,
+    this.canAdd = true,
+  });
+  final String spaceId;
+  final SpaceTotals totals;
+  final VoidCallback? onPeopleTap;
+  final bool canAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    Widget figure(String label, int paisa, Color color, Key key) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: text.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              'Rs ${Money.format(paisa)}',
+              key: key,
+              style: text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: color,
+                fontFamily: 'Roboto',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Card(
+      key: const Key('udhaar-card'),
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Tokens.radius),
+        side: BorderSide(color: scheme.outline),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.udhaarAllTime,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: Tokens.s2),
+            InkWell(
+              key: const Key('book-people-totals'),
+              onTap: onPeopleTap,
+              child: Row(
+                children: [
+                  figure(
+                    l.youWillGet,
+                    totals.willGetPaisa,
+                    Tokens.get,
+                    const Key('book-will-get'),
+                  ),
+                  figure(
+                    l.youWillGive,
+                    totals.willGivePaisa,
+                    Tokens.give,
+                    const Key('book-will-give'),
+                  ),
+                  if (onPeopleTap != null) const Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+            if (canAdd) ...[
+              const SizedBox(height: Tokens.s3),
+              _PersonButton(
+                key: const Key('person-gave'),
+                label: l.gaveToSomeone,
+                icon: Icons.north_east_rounded,
+                color: Tokens.give,
+                onTap: () =>
+                    context.push('/space/$spaceId/add?dir=out&person=1'),
+              ),
+              const SizedBox(height: Tokens.s2),
+              _PersonButton(
+                key: const Key('person-took'),
+                label: l.tookFromSomeone,
+                icon: Icons.south_west_rounded,
+                color: Tokens.get,
+                onTap: () =>
+                    context.push('/space/$spaceId/add?dir=in&person=1'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -289,20 +380,13 @@ class BudgetSummary extends StatelessWidget {
     this.onTap,
     this.actions,
     this.showMonth = true,
-    this.totals,
     this.onSetBudget,
-    this.onPeopleTap,
   });
 
-  /// Tapping "You will get / give" opens the people list.
-  final VoidCallback? onPeopleTap;
   final MonthSummary summary;
   final bool showMonth;
   final VoidCallback? onTap;
   final Widget? actions;
-
-  /// People totals, shown in the same card on the family home.
-  final SpaceTotals? totals;
 
   /// Shown as "Set a budget" when no budget is set.
   final VoidCallback? onSetBudget;
@@ -313,9 +397,11 @@ class BudgetSummary extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final s = summary;
-    final barColor = s.over
+    // Green, then amber from 75%, red from 100%.
+    final pct = s.usedPercent ?? 0;
+    final barColor = pct >= 100
         ? Tokens.give
-        : (s.used > 0.85 ? Tokens.saffronDeep : Tokens.get);
+        : (pct >= 75 ? Tokens.saffronDeep : Tokens.get);
 
     Widget figure(String label, int paisa, {Color? color, Key? key}) =>
         Expanded(
@@ -335,7 +421,7 @@ class BudgetSummary extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  Money.format(paisa),
+                  'Rs ${Money.format(paisa)}',
                   key: key,
                   style: text.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
@@ -386,7 +472,7 @@ class BudgetSummary extends StatelessWidget {
               if (s.budgetPaisa == null) ...[
                 Row(
                   children: [
-                    figure(l.kharchaSpent, s.spentPaisa),
+                    figure(l.kharchaSpent, s.spentPaisa, color: Tokens.give),
                     figure(l.kharchaMoneyIn, s.inPaisa, color: Tokens.get),
                   ],
                 ),
@@ -412,9 +498,7 @@ class BudgetSummary extends StatelessWidget {
                 Row(
                   children: [
                     figure(l.kharchaBudget, s.budgetPaisa!),
-                    if (s.inPaisa > 0)
-                      figure(l.kharchaMoneyIn, s.inPaisa, color: Tokens.get),
-                    figure(l.kharchaSpent, s.spentPaisa),
+                    figure(l.kharchaSpent, s.spentPaisa, color: Tokens.give),
                     figure(
                       s.over ? l.kharchaOver : l.kharchaLeft,
                       s.leftPaisa.abs(),
@@ -434,32 +518,29 @@ class BudgetSummary extends StatelessWidget {
                     backgroundColor: barColor.withValues(alpha: 0.15),
                   ),
                 ),
-              ],
-              if (totals != null) ...[
-                const SizedBox(height: Tokens.s3),
-                const Divider(height: 1),
-                const SizedBox(height: Tokens.s3),
-                InkWell(
-                  key: const Key('book-people-totals'),
-                  onTap: onPeopleTap,
-                  child: Row(
-                    children: [
-                      figure(
-                        l.youWillGet,
-                        totals!.willGetPaisa,
-                        color: Tokens.get,
-                        key: const Key('book-will-get'),
-                      ),
-                      figure(
-                        l.youWillGive,
-                        totals!.willGivePaisa,
-                        color: Tokens.give,
-                        key: const Key('book-will-give'),
-                      ),
-                      if (onPeopleTap != null) const Icon(Icons.chevron_right),
-                    ],
+                const SizedBox(height: Tokens.s1),
+                Text(
+                  l.budgetUsed('$pct'),
+                  key: const Key('budget-used'),
+                  style: text.bodyMedium?.copyWith(
+                    color: pct >= 75 ? barColor : scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                // Money in stays on its own line; it does not raise the limit.
+                if (s.inPaisa > 0) ...[
+                  const SizedBox(height: Tokens.s3),
+                  Row(
+                    children: [
+                      figure(
+                        l.kharchaMoneyIn,
+                        s.inPaisa,
+                        color: Tokens.get,
+                        key: const Key('kharcha-in'),
+                      ),
+                    ],
+                  ),
+                ],
               ],
               if (actions != null) ...[
                 const SizedBox(height: Tokens.s4),

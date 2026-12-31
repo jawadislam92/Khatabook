@@ -1,6 +1,6 @@
 # Handoff: state of Duebook on 10 November 2026
 
-> **16 December 2026:** build 22 (1.7.3) replaces build 21 (1.7.2), which was sent to Play review. Read `codex.md`, `docs/ROZBOOK_1.7.3.md` and `docs/ROZBOOK_1.7.2.md` first. Build 20 was skipped.
+> **31 December 2026:** voice entry and the AI service are removed from the app and the VPS. Build 22 (1.7.3) replaces build 21 (1.7.2), which is live on closed testing. Read `codex.md`, `docs/ROZBOOK_1.7.3.md` and `docs/ROZBOOK_1.7.2.md` first. Build 20 was skipped.
 
 This document lets a new Claude Code session, or a person, continue without the original conversation. Everything here was true when written. Secrets are named, never written out.
 

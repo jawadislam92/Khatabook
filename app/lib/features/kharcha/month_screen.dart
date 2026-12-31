@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -61,17 +60,6 @@ class _KharchaMonthScreenState extends ConsumerState<KharchaMonthScreen> {
       appBar: AppBar(
         title: Text(l.kharchaBook),
         actions: [
-          if (_canAdd &&
-              !kIsWeb &&
-              defaultTargetPlatform == TargetPlatform.android)
-            IconButton(
-              tooltip: Localizations.localeOf(context).languageCode == 'ur'
-                  ? 'بول کر لکھیں'
-                  : 'Voice entry',
-              icon: const Icon(Icons.mic),
-              onPressed: () =>
-                  context.push('/space/${widget.spaceId}/kharcha/add?voice=1'),
-            ),
           if (_manager)
             IconButton(
               tooltip: l.kharchaSettings,

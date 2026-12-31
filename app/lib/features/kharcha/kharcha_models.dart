@@ -258,9 +258,20 @@ class MonthSummary {
   int get inPaisa =>
       rows.where((k) => k.isIn).fold(0, (s, k) => s + k.amountPaisa);
 
-  /// Budget plus money in, less spending. Below zero means over budget.
-  int get leftPaisa => (budgetPaisa ?? 0) + inPaisa - spentPaisa;
+  /// The budget is a spending limit: left is the budget less what was spent.
+  /// Money in is shown on its own and does not raise the limit. With no
+  /// budget, left is money in less spending.
+  int get leftPaisa =>
+      budgetPaisa == null ? inPaisa - spentPaisa : budgetPaisa! - spentPaisa;
   bool get over => leftPaisa < 0;
+
+  /// Spent as a share of the budget, in whole percent; null with no budget.
+  int? get usedPercent {
+    final b = budgetPaisa;
+    if (b == null) return null;
+    if (b <= 0) return spentPaisa > 0 ? 100 : 0;
+    return (spentPaisa * 100 / b).round();
+  }
 
   /// Spending per type, largest first. Rows without a type count as other.
   List<MapEntry<String, int>> get byKind {
@@ -275,9 +286,5 @@ class MonthSummary {
   }
 
   /// Share of the budget used, 0 to 1, for the bar.
-  double get used {
-    final total = (budgetPaisa ?? 0) + inPaisa;
-    if (total <= 0) return spentPaisa > 0 ? 1 : 0;
-    return (spentPaisa / total).clamp(0, 1).toDouble();
-  }
+  double get used => ((usedPercent ?? 0) / 100).clamp(0, 1).toDouble();
 }

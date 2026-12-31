@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,9 +17,6 @@ import 'kharcha_models.dart';
 import 'kharcha_repository.dart';
 import 'kind_widgets.dart';
 import 'receipt_widgets.dart';
-import 'voice_dialog.dart';
-import 'voice_parser.dart';
-import 'voice_review_screen.dart';
 
 /// The one Add screen of a family book: money out or money in. For the house
 /// it goes in the kharcha book against the budget. For a person it is an entry
@@ -33,12 +29,10 @@ class AddKharchaScreen extends ConsumerStatefulWidget {
     this.isIn = false,
     this.existing,
     this.partyId,
-    this.openVoice = false,
     this.personOnly = false,
   });
   final String spaceId;
   final bool isIn;
-  final bool openVoice;
 
   /// "I gave money to someone" or "I took money from someone": the house is
   /// not offered and a person must be picked before saving.
@@ -73,40 +67,16 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
   bool _saving = false;
   bool _showItemError = false;
 
-  bool get _isIn => _in;
-  Future<void> _voice() async {
-    FocusScope.of(context).unfocus();
-    final batch = await showDialog<List<VoiceEntry>>(
-      context: context,
-      // A stray tap outside must not throw away what was said.
-      barrierDismissible: false,
-      builder: (_) => VoiceDialog(moneyIn: _in),
-    );
-    if (!mounted || batch == null || batch.isEmpty) return;
-    final saved = await Navigator.of(context).push<int>(
-      MaterialPageRoute(
-        builder: (_) => VoiceReviewScreen(
-          spaceId: widget.spaceId,
-          entries: batch,
-          moneyIn: _in,
-        ),
-      ),
-    );
-    if (!mounted || saved == null || saved == 0) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).saved)));
-    context.pop();
-  }
+  /// "Pick the person" shows only after Save was tapped without one.
+  bool _triedSave = false;
 
+  /// Money with a person (I gave / I got) rather than house money.
+  bool get _personMode => widget.personOnly || widget.partyId != null;
+
+  bool get _isIn => _in;
   @override
   void initState() {
     super.initState();
-    if (widget.openVoice && widget.existing == null && widget.partyId == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _voice();
-      });
-    }
     final e = widget.existing;
     if (e != null) {
       _typed = typedFromPaisa(e.amountPaisa);
@@ -160,32 +130,22 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
               const <PartyBalance>[])
         if (!pb.party.isCustomer) pb.party,
     ];
-    final person = people.where((p) => p.id == _partyId).firstOrNull;
-    final forHouse = _partyId == null;
-    final needPerson = widget.personOnly && _partyId == null;
+    final balances =
+        ref.watch(partyBalancesProvider(widget.spaceId)).value ??
+        const <PartyBalance>[];
+    final picked = balances.where((b) => b.party.id == _partyId).firstOrNull;
+    final personMode = _personMode;
+    final needPerson = personMode && _partyId == null && _triedSave;
     // While the phone keyboard is up, the number pad steps aside so the item
     // field stays in view. It comes back when the keyboard closes.
     final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       appBar: AppBar(
-        actions: [
-          if (!editing &&
-              forHouse &&
-              !widget.personOnly &&
-              !kIsWeb &&
-              defaultTargetPlatform == TargetPlatform.android)
-            IconButton(
-              key: const Key('kharcha-voice'),
-              tooltip: lang == 'ur' ? 'بول کر لکھیں' : 'Voice entry',
-              icon: const Icon(Icons.mic),
-              onPressed: _saving || _receipt != null ? null : _voice,
-            ),
-        ],
         title: Text(
           editing
               ? l.kharchaEdit
-              : widget.personOnly
+              : personMode
               ? (_isIn ? l.tookFromSomeone : l.gaveToSomeone)
               : (_isIn ? l.kharchaMoneyIn : l.moneyOut),
         ),
@@ -213,16 +173,26 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                       ButtonSegment(
                         value: false,
                         icon: const Icon(Icons.north_east),
-                        label: Text(l.moneyOut, key: const Key('dir-out')),
+                        label: Text(
+                          personMode ? l.iGaveMoney : l.moneyOut,
+                          key: const Key('dir-out'),
+                        ),
                       ),
                       ButtonSegment(
                         value: true,
                         icon: const Icon(Icons.south_west),
-                        label: Text(l.kharchaMoneyIn, key: const Key('dir-in')),
+                        label: Text(
+                          personMode ? l.iGotMoney : l.kharchaMoneyIn,
+                          key: const Key('dir-in'),
+                        ),
                       ),
                     ],
                     selected: {_in},
-                    onSelectionChanged: (v) => setState(() => _in = v.first),
+                    onSelectionChanged: (v) => setState(() {
+                      _in = v.first;
+                      // Spending types do not fit money in, and back.
+                      if (!personMode) _kind = null;
+                    }),
                   ),
                   const SizedBox(height: Tokens.s4),
                 ],
@@ -272,19 +242,19 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     if (_showItemError) setState(() => _showItemError = false);
                   },
                   decoration: InputDecoration(
-                    labelText: !forHouse || widget.personOnly
+                    labelText: personMode
                         ? l.bookItemPerson
                         : (_isIn ? l.kharchaItemIn : l.kharchaItem),
-                    hintText: !forHouse || widget.personOnly
+                    hintText: personMode
                         ? null
                         : (_isIn ? l.kharchaItemInHint : l.kharchaItemHint),
                     errorText: _showItemError ? l.kharchaItemNeeded : null,
                   ),
                 ),
                 const SizedBox(height: Tokens.s4),
-                if (!editing) ...[
+                if (!editing && personMode) ...[
                   Text(
-                    _isIn ? l.kharchaFromWhom : l.kharchaFor,
+                    l.personWho,
                     style: text.labelLarge?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -294,17 +264,6 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     spacing: Tokens.s2,
                     runSpacing: Tokens.s2,
                     children: [
-                      if (!widget.personOnly)
-                        ChoiceChip(
-                          key: const Key('for-home'),
-                          avatar: const Icon(Icons.home_outlined, size: 18),
-                          // The colour shows it is picked; a tick would sit on
-                          // top of the house icon.
-                          showCheckmark: false,
-                          label: Text(l.kharchaHome),
-                          selected: forHouse,
-                          onSelected: (_) => setState(() => _partyId = null),
-                        ),
                       for (final p in people)
                         ChoiceChip(
                           label: Text(p.name),
@@ -338,20 +297,34 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                       ),
                     ),
                   ],
-                  if (person != null) ...[
+                  if (picked != null) ...[
                     const SizedBox(height: Tokens.s2),
                     Text(
-                      _isIn
-                          ? l.kharchaFromPersonHelp(person.name)
-                          : l.kharchaForPersonHelp(person.name),
-                      style: text.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                      picked.balancePaisa > 0
+                          ? l.personOwesYou(
+                              picked.party.name,
+                              Money.format(picked.balancePaisa),
+                            )
+                          : picked.balancePaisa < 0
+                          ? l.youOwePerson(
+                              picked.party.name,
+                              Money.format(-picked.balancePaisa),
+                            )
+                          : l.personNothingDue(picked.party.name),
+                      key: const Key('person-balance'),
+                      style: text.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: picked.balancePaisa > 0
+                            ? Tokens.get
+                            : picked.balancePaisa < 0
+                            ? Tokens.give
+                            : scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                   const SizedBox(height: Tokens.s4),
                 ],
-                ...[
+                if (!personMode) ...[
                   const SizedBox(height: Tokens.s2),
                   Text(
                     l.kharchaType,
@@ -360,7 +333,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                     ),
                   ),
                   const SizedBox(height: Tokens.s2),
-                  _kinds(context),
+                  _isIn ? _incomeKinds(context) : _kinds(context),
                 ],
                 const SizedBox(height: Tokens.s3),
                 OutlinedButton.icon(
@@ -467,9 +440,7 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
                           backgroundColor: _color,
                           minimumSize: const Size.fromHeight(52),
                         ),
-                        onPressed: _paisa > 0 && !_saving && !needPerson
-                            ? _save
-                            : null,
+                        onPressed: _paisa > 0 && !_saving ? _save : null,
                         child: Text(l.save),
                       ),
                     ),
@@ -533,6 +504,33 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
     );
   }
 
+  /// Money in has its own short list; spending types do not fit it.
+  static const incomeKinds = ['salary', 'gifts', 'refund', 'other'];
+
+  Widget _incomeKinds(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Wrap(
+      spacing: Tokens.s2,
+      runSpacing: Tokens.s2,
+      children: [
+        for (final k in incomeKinds)
+          ChoiceChip(
+            key: Key('kind-$k'),
+            label: Text(kindLabel(l, k)),
+            selected: _kind == k,
+            onSelected: (v) => setState(() => _kind = v ? k : null),
+          ),
+        // A row being changed may carry another type.
+        if (_kind != null && !incomeKinds.contains(_kind))
+          ChoiceChip(
+            label: Text(kindLabel(l, _kind)),
+            selected: true,
+            onSelected: (_) => setState(() => _kind = null),
+          ),
+      ],
+    );
+  }
+
   Widget _newKindChip(BuildContext context) {
     final l = AppLocalizations.of(context);
     return ActionChip(
@@ -553,6 +551,10 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
     final item = typed.isNotEmpty || _kind == null
         ? typed
         : kindLabel(l, _kind);
+    if (_personMode && _partyId == null) {
+      setState(() => _triedSave = true);
+      return;
+    }
     if (item.isEmpty && _partyId == null) {
       setState(() => _showItemError = true);
       return;
@@ -569,7 +571,6 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
             amountPaisa: _paisa,
             entryDate: _date,
             note: item,
-            kind: _kind,
           ),
         );
         if (_receipt != null) {
@@ -615,8 +616,9 @@ class _AddKharchaScreenState extends ConsumerState<AddKharchaScreen> {
         }
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.saved)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.savedAmount(Money.format(_paisa)))),
+      );
       context.pop();
     } catch (_) {
       if (mounted) {

@@ -12,19 +12,17 @@ import 'package:duebook/features/ledger/ledger_repository.dart';
 import 'package:duebook/features/ledger/space_home_screen.dart';
 import 'package:duebook/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:duebook/features/kharcha/voice_parser.dart';
-import 'package:duebook/features/kharcha/voice_review_screen.dart';
 import 'package:duebook/core/settings/app_settings.dart';
 import 'package:go_router/go_router.dart';
 
 import 'helpers/pump_app.dart';
 
 // Preview family group 'f': budget 1,00,000; spent 3,200 + 9,000 + 14,500 +
-// 2,400 = 29,100; money in 5,000. Left 75,900.
-const _left = '75,900';
+// 2,400 = 29,100; money in 5,000. The budget is a limit, so money in does
+// not raise it: left 1,00,000 - 29,100 = 70,900.
+const _left = '70,900';
 
 class _Failing extends PreviewKharchaRepository {
   bool fail = true;
@@ -138,117 +136,28 @@ Future<void> _show(WidgetTester tester, Finder f) async {
     100,
     scrollable: find.byType(Scrollable).first,
   );
+  // Bring it fully into view, clear of the number pad below the list.
+  await tester.ensureVisible(f);
   await tester.pumpAndSettle();
 }
 
-String _leftText(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(const Key('kharcha-left')).first).data!;
+/// The amount on a card figure, without the "Rs " in front.
+String _amountOf(WidgetTester tester, String key) => tester
+    .widget<Text>(find.byKey(Key(key)).first)
+    .data!
+    .replaceFirst('Rs ', '');
+
+String _leftText(WidgetTester tester) => _amountOf(tester, 'kharcha-left');
 
 void main() {
-  testWidgets('a spoken transfer requires explicit person selection', (
+  testWidgets('there is no voice entry on the home or the add screen', (
     tester,
   ) async {
     await _home(tester);
-    for (final key in ['money-out', 'kharcha-voice']) {
-      await tester.tap(find.byKey(Key(key)));
-      await tester.pumpAndSettle();
-    }
-    await tester.enterText(
-      find.byKey(const Key('voice-text')),
-      'I have given 2000 rupees to Awais Islam',
-    );
-    for (final action in ['Parse', 'Review']) {
-      await tester.tap(find.text(action));
-      await tester.pumpAndSettle();
-    }
-    FilledButton save() =>
-        tester.widget(find.byKey(const Key('voice-save-all')));
-    // Never guessed from the name that was heard.
-    expect(find.textContaining('Pick the person'), findsOneWidget);
-    expect(save().onPressed, isNull);
-    await tester.tap(find.byKey(const Key('voice-card-0')));
-    await tester.pumpAndSettle();
-    expect(find.text('Home (budget)'), findsNothing);
-    expect(find.text('Write what it was'), findsNothing);
-    final person = find.widgetWithText(ChoiceChip, 'Ahmed Mamu');
-    await tester.ensureVisible(person);
-    await tester.tap(person);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('draft-done')));
-    await tester.tap(find.byKey(const Key('draft-done')));
-    await tester.pumpAndSettle();
-    expect(save().onPressed, isNotNull);
-  });
-  testWidgets(
-    'speech is English online, adds each turn, and cancel discards it',
-    (tester) async {
-      const channel = MethodChannel('rozbook/speech');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      final requests = <MethodCall>[];
-      final heard = ['500 milk today', '200 tea'];
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        requests.add(call);
-        return heard[requests.length - 1];
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      await _home(tester);
-      await tester.tap(find.byKey(const Key('money-out')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('kharcha-voice')));
-      await tester.pumpAndSettle();
-      expect(find.text('اردو'), findsNothing);
-      await tester.tap(find.byKey(const Key('voice-speak')));
-      await tester.pumpAndSettle();
-      expect(requests.single.arguments, {
-        'locale': 'en-US',
-        'offline': false,
-        'hold': true,
-      });
-      await tester.tap(find.byKey(const Key('voice-speak')));
-      await tester.pumpAndSettle();
-      // The second turn is added, not swapped in.
-      expect(find.text('milk'), findsOneWidget);
-      expect(find.text('tea'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<FilledButton>(find.byKey(const Key('kharcha-save')))
-            .onPressed,
-        isNull,
-      );
-    },
-  );
-  testWidgets('voice entries show in one list and Save all saves them', (
-    tester,
-  ) async {
-    await _home(tester);
+    expect(find.byIcon(Icons.mic), findsNothing);
     await tester.tap(find.byKey(const Key('money-out')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kharcha-voice')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('voice-text')),
-      '500 milk and 200 tea',
-    );
-    await tester.tap(find.text('Parse'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Review'));
-    await tester.pumpAndSettle();
-    expect(find.text('milk'), findsOneWidget);
-    expect(find.text('tea'), findsOneWidget);
-    // Change the tea to 250 before saving.
-    await tester.ensureVisible(find.byKey(const Key('voice-card-1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('voice-card-1')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('draft-amount')), '250');
-    await tester.ensureVisible(find.byKey(const Key('draft-done')));
-    await tester.tap(find.byKey(const Key('draft-done')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('voice-save-all')));
-    await tester.pumpAndSettle();
-    expect(_leftText(tester), '75,150');
+    expect(find.byIcon(Icons.mic), findsNothing);
   });
   test('the month adds up', () {
     final now = DateTime(2026, 12, 5);
@@ -283,7 +192,8 @@ void main() {
     );
     expect(s.spentPaisa, 620000);
     expect(s.inPaisa, 100000);
-    expect(s.leftPaisa, 10000000 + 100000 - 620000);
+    expect(s.leftPaisa, 10000000 - 620000);
+    expect(s.usedPercent, 6);
     expect(s.over, isFalse);
     expect(s.byKind.map((e) => (e.key, e.value)).toList(), [
       ('grocery', 500000),
@@ -297,6 +207,7 @@ void main() {
     );
     expect(over.over, isTrue);
     expect(over.used, 1);
+    expect(over.usedPercent, 200);
     expect(parseMonthKey(monthKey(DateTime(2026, 1, 9))), DateTime(2026));
     expect(parseMonthKey('2026-13'), isNull);
   });
@@ -348,7 +259,7 @@ void main() {
     await tester.tap(find.text('Grocery'));
     await _save(tester);
     expect(find.byKey(const Key('money-out')), findsOneWidget);
-    expect(_leftText(tester), '74,900');
+    expect(_leftText(tester), '69,900');
   });
 
   testWidgets('I gave money to someone never asks what you bought', (
@@ -367,13 +278,21 @@ void main() {
     tester,
   ) async {
     final c = await _home(tester);
+    // House money has no people and person money has no spending types.
     await tester.tap(find.byKey(const Key('money-out')));
     await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'Ahmed Mamu'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _show(tester, find.byKey(const Key('person-gave')));
+    await tester.tap(find.byKey(const Key('person-gave')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kind-new')), findsNothing);
     await _show(tester, find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
     await tester.pumpAndSettle();
-    await _show(tester, find.textContaining('Not from the budget'));
-    expect(find.textContaining('Not from the budget'), findsOneWidget);
+    // Their balance shows before saving: Ahmed was owed 15,000.
+    expect(find.text('You owe Ahmed Mamu Rs 15,000'), findsOneWidget);
     await _type(tester, '500');
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
     await tester.pumpAndSettle();
@@ -381,10 +300,7 @@ void main() {
     await _save(tester);
     expect(_leftText(tester), _left);
     // The one card shows the people totals; Ahmed was owed 15,000.
-    expect(
-      tester.widget<Text>(find.byKey(const Key('book-will-give'))).data,
-      '14,500',
-    );
+    expect(_amountOf(tester, 'book-will-give'), '14,500');
     // The new person entry shows under This month next to house rows.
     expect(find.text('Shirt'), findsOneWidget);
     final ahmed =
@@ -407,50 +323,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('I got money from someone'), findsOneWidget);
       expect(find.byKey(const Key('for-home')), findsNothing);
+      // No red warning until Save is tapped without a person.
+      expect(find.byKey(const Key('pick-person')), findsNothing);
+      await _type(tester, '500');
+      await tester.tap(find.byKey(const Key('kharcha-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('I got money from someone'), findsOneWidget);
       await _show(tester, find.byKey(const Key('pick-person')));
       expect(find.byKey(const Key('pick-person')), findsOneWidget);
-      await _type(tester, '500');
-      FilledButton save() =>
-          tester.widget<FilledButton>(find.byKey(const Key('kharcha-save')));
-      expect(save().onPressed, isNull);
       await _show(tester, find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
       await tester.tap(find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
       await tester.pumpAndSettle();
-      expect(save().onPressed, isNotNull);
       await _save(tester);
       expect(_leftText(tester), _left);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('book-will-give'))).data,
-        '15,500',
-      );
+      expect(_amountOf(tester, 'book-will-give'), '15,500');
     },
   );
-
-  testWidgets('business voice entries each need a person or customer', (
-    tester,
-  ) async {
-    _phone(tester);
-    final r = parseVoiceAll('500 petrol', now: DateTime.now());
-    await pumpScreen(
-      tester,
-      VoiceReviewScreen(spaceId: 'b', entries: r.entries, business: true),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Pick the person or remove it'), findsOneWidget);
-    FilledButton save() =>
-        tester.widget<FilledButton>(find.byKey(const Key('voice-save-all')));
-    expect(save().onPressed, isNull);
-    await tester.tap(find.byKey(const Key('voice-card-0')));
-    await tester.pumpAndSettle();
-    expect(find.text('Home (budget)'), findsNothing);
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Khan Traders'));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Khan Traders'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('draft-done')));
-    await tester.tap(find.byKey(const Key('draft-done')));
-    await tester.pumpAndSettle();
-    expect(save().onPressed, isNotNull);
-  });
 
   testWidgets('the first visit shows a short tour once', (tester) async {
     final c = await _home(tester, tourDone: false);
@@ -512,17 +400,20 @@ void main() {
     await tester.tap(find.text('Grocery'));
     await _save(tester);
     expect(find.text('Write what it was'), findsNothing);
-    expect(_leftText(tester), '74,900');
+    expect(_leftText(tester), '69,900');
   });
 
-  testWidgets('paisa aaya for the house raises what is left', (tester) async {
+  testWidgets('paisa aaya shows as money in and leaves the budget alone', (
+    tester,
+  ) async {
     await _home(tester);
     await tester.tap(find.byKey(const Key('money-in')));
     await tester.pumpAndSettle();
     await _type(tester, '2000');
     await tester.enterText(find.byKey(const Key('kharcha-item')), 'From Abbu');
     await _save(tester);
-    expect(_leftText(tester), '77,900');
+    expect(_leftText(tester), _left);
+    expect(_amountOf(tester, 'kharcha-in'), '7,000');
   });
 
   testWidgets('the out/in switch turns Money out into Money in', (
@@ -540,7 +431,8 @@ void main() {
     await _type(tester, '2000');
     await tester.enterText(find.byKey(const Key('kharcha-item')), 'From Abbu');
     await _save(tester);
-    expect(_leftText(tester), '77,900');
+    expect(_leftText(tester), _left);
+    expect(_amountOf(tester, 'kharcha-in'), '7,000');
   });
 
   testWidgets('over the budget shows in red', (tester) async {
@@ -548,7 +440,7 @@ void main() {
     await repo.setBudget('f', 1000000);
     await _home(tester, repo: repo);
     expect(find.text('Over budget'), findsOneWidget);
-    expect(_leftText(tester), '14,100');
+    expect(_leftText(tester), '19,100');
     final style = tester.widget<Text>(find.byKey(const Key('kharcha-left')));
     expect(style.style?.color, const Color(0xFFDC2626));
   });
@@ -605,7 +497,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('month-back')));
     await tester.pumpAndSettle();
-    expect(find.text('1,00,000'), findsWidgets);
+    expect(find.text('Rs 1,00,000'), findsWidgets);
     await tester.tap(find.byKey(const Key('month-back')));
     await tester.pumpAndSettle();
     expect(find.text('No budget set for this month'), findsOneWidget);
@@ -634,7 +526,7 @@ void main() {
       -300,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(_leftText(tester), '90,400');
+    expect(_leftText(tester), '85,400');
   });
 
   testWidgets('a failed load shows the error with a retry', (tester) async {
@@ -752,7 +644,7 @@ void main() {
     await tester.tap(find.byKey(const Key('pad-dot')));
     await _type(tester, '9');
     // A tap anywhere else closes the pad.
-    await tester.tap(find.text('For whom?'));
+    await tester.tap(find.text('Type'));
     await tester.pumpAndSettle();
     expect(find.byType(NumberPad), findsNothing);
     expect(
@@ -761,7 +653,7 @@ void main() {
     );
     await tester.enterText(find.byKey(const Key('kharcha-item')), 'Daal');
     await _save(tester);
-    expect(_leftText(tester), '74,649.50');
+    expect(_leftText(tester), '69,649.50');
   });
 
   testWidgets('a new type is added to the book and picked', (tester) async {
@@ -770,6 +662,9 @@ void main() {
     await tester.tap(find.byKey(const Key('money-out')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('kharcha-item')), 'Mithai');
+    // Close the number pad so the type chips are clear of it.
+    await tester.tap(find.text('Type'));
+    await tester.pumpAndSettle();
     await _show(tester, find.byKey(const Key('kind-new')));
     await tester.tap(find.byKey(const Key('kind-new')));
     await tester.pumpAndSettle();
@@ -875,11 +770,9 @@ void main() {
 
   testWidgets('money in from a person lowers what they owe', (tester) async {
     await _home(tester);
-    expect(
-      tester.widget<Text>(find.byKey(const Key('book-will-get'))).data,
-      '3,500',
-    );
-    await tester.tap(find.byKey(const Key('money-in')));
+    expect(_amountOf(tester, 'book-will-get'), '3,500');
+    await _show(tester, find.byKey(const Key('person-took')));
+    await tester.tap(find.byKey(const Key('person-took')));
     await tester.pumpAndSettle();
     await _type(tester, '1000');
     await _show(tester, find.widgetWithText(ChoiceChip, 'Rafiq Tailor'));
@@ -887,21 +780,17 @@ void main() {
     await tester.pumpAndSettle();
     await _save(tester);
     expect(_leftText(tester), _left);
-    expect(
-      tester.widget<Text>(find.byKey(const Key('book-will-get'))).data,
-      '2,500',
-    );
+    expect(_amountOf(tester, 'book-will-get'), '2,500');
   });
 
-  testWidgets('a person entry keeps its type and invoice', (tester) async {
+  testWidgets('a person entry keeps its invoice', (tester) async {
     final c = await _home(tester);
-    await tester.tap(find.byKey(const Key('money-out')));
+    await _show(tester, find.byKey(const Key('person-gave')));
+    await tester.tap(find.byKey(const Key('person-gave')));
     await tester.pumpAndSettle();
     await _show(tester, find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Ahmed Mamu'));
     await tester.pumpAndSettle();
-    await _show(tester, find.text('Grocery'));
-    await tester.tap(find.text('Grocery'));
     await _type(tester, '750');
     await _save(tester);
     final ledger = c.read(ledgerRepositoryProvider);
@@ -909,7 +798,6 @@ void main() {
         .firstWhere((p) => p.party.name == 'Ahmed Mamu');
     var e = (await ledger.entriesForParty(ahmed.party.id))
         .firstWhere((e) => e.amountPaisa == 75000);
-    expect(e.kind, 'grocery');
     final path = await c
         .read(kharchaRepositoryProvider)
         .uploadEntryReceipt(

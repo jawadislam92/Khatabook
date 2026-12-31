@@ -673,7 +673,9 @@ class PreviewLedgerRepository implements LedgerRepository {
       (e) =>
           e.spaceId == spaceId &&
           (from == null || !e.entryDate.isBefore(from)) &&
-          (to == null || !e.entryDate.isAfter(to)),
+          // By day, like the server's entry_date <= to.
+          (to == null ||
+              e.entryDate.isBefore(DateTime(to.year, to.month, to.day + 1))),
     ),
   );
 
